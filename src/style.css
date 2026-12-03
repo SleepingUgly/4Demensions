@@ -335,21 +335,57 @@ html, body {
   font-size: 13px;
 }
 
-/* Contextual Simulation Controls */
+/* Contextual 4D W-Axis Controls */
 .sim-controls {
   position: fixed;
   bottom: 72px;
   right: 16px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   z-index: 25;
-  min-width: 220px;
+  width: 276px;
 }
 
 .sim-title {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
   color: var(--cyan);
+  margin-bottom: 10px;
+}
+
+.w-axis-readout {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+}
+
+.w-axis-readout strong {
+  color: var(--mint);
+  font-family: Consolas, monospace;
+  font-size: 13.5px;
+}
+
+.w-slider {
+  width: 100%;
+  accent-color: #6ef0c8;
+  cursor: pointer;
   margin-bottom: 8px;
+}
+
+.w-axis-hint {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-dim);
+  margin-bottom: 10px;
+}
+
+.w-axis-hint kbd {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  padding: 1px 4px;
+  color: var(--ivory);
 }
 
 .sim-buttons {

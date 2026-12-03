@@ -48,37 +48,107 @@ export function buildFloor2(scene, mats) {
   });
 
   // =========================================================================
-  // 1. ROOF CEILING + TRIANGULAR-MESH GLASS SKYLIGHT DOME + GIANT ROOFTOP "X"
+  // 1. SOARING 34m–42m GOOGLE BAY VIEW CATENARY STEEL CANOPY ROOF & SKYLIGHTS
   // =========================================================================
-  // Perimeter solid ivory ceiling strips
-  const addCeiling = (w, d, x, z) => {
-    const c = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), mats.ivoryWall);
-    c.position.set(x, 20.25, z);
-    scene.add(c);
-  };
-  addCeiling(34, 90, -33, 0);
-  addCeiling(34, 90, 33, 0);
-  addCeiling(32, 35, 0, -27.5);
-  addCeiling(32, 11, 0, 39.5);
+  // Inspired by BIG + Heatherwick Studio's Google Bay View Campus:
+  // Sweeping inverted catenary vaulted roof shells, tubular steel diagrid trusses,
+  // continuous clerestory daylight bands, and volumetric sunlight shafts!
+  const ROOF_BASE = 34;
 
-  // Central Circular Triangular-Mesh Glass Skylight Dome (above X:0, Z:14)
+  // Build 3 dramatic vaulted Bay View Catenary Canopy Bays across X (-33, 0, +33)
+  const buildCatenaryBay = (cx, cz, spanX, spanZ, archHeight) => {
+    const geo = new THREE.PlaneGeometry(spanX, spanZ, 18, 18);
+    geo.rotateX(Math.PI / 2);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const vx = pos.getX(i) / (spanX / 2);
+      const vz = pos.getZ(i) / (spanZ / 2);
+      // Graceful doubly-curved catenary/sail vault rising at center, dipping to columns
+      const h = Math.cos(vx * Math.PI * 0.48) * Math.cos(vz * Math.PI * 0.48) * archHeight;
+      pos.setY(i, h);
+    }
+    geo.computeVertexNormals();
+
+    // Acoustic warm ivory underside canopy skin
+    const skin = new THREE.Mesh(
+      geo,
+      new THREE.MeshStandardMaterial({
+        color: 0xede7dd,
+        roughness: 0.62,
+        metalness: 0.08,
+        side: THREE.DoubleSide,
+      })
+    );
+    skin.position.set(cx, ROOF_BASE, cz);
+    scene.add(skin);
+
+    // Tubular Steel Diagrid Space-Frame Truss underneath the canopy
+    const truss = new THREE.Mesh(
+      geo,
+      new THREE.MeshBasicMaterial({
+        color: 0x8f98a6,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.55,
+      })
+    );
+    truss.position.set(cx, ROOF_BASE - 0.22, cz);
+    scene.add(truss);
+  };
+
+  // West & East soaring catenary wings + North Quantum wing
+  buildCatenaryBay(-33, 0, 34, 88, 6.5);
+  buildCatenaryBay(33, 0, 34, 88, 6.5);
+  buildCatenaryBay(0, -24, 34, 42, 5.5);
+
+  // Continuous Clerestory Daylight Ribbons along the roof bays (Y = 33.6)
+  [-16, 16].forEach((rx) => {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, 88), mats.steelBeam);
+    beam.position.set(rx, ROOF_BASE - 0.3, 0);
+    const coveLight = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.12, 86), mats.glowWarm);
+    coveLight.position.set(rx, ROOF_BASE - 0.9, 0);
+    scene.add(beam, coveLight);
+  });
+
+  // Central Cathedral Triangular-Mesh Glass Skylight Dome soaring from 34m up to 44m!
   const skylightGroup = new THREE.Group();
-  skylightGroup.position.set(0, 20, 14);
+  skylightGroup.position.set(0, ROOF_BASE, 18);
   const domeGlass = new THREE.Mesh(
-    new THREE.SphereGeometry(18, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42),
+    new THREE.SphereGeometry(20, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.44),
     mats.glass
   );
   const domeMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(18.08, 18, 10, 0, Math.PI * 2, 0, Math.PI * 0.42),
-    new THREE.MeshBasicMaterial({ color: 0xf5efe6, wireframe: true, transparent: true, opacity: 0.72 })
+    new THREE.SphereGeometry(20.1, 22, 12, 0, Math.PI * 2, 0, Math.PI * 0.44),
+    new THREE.MeshBasicMaterial({ color: 0xd8dfe8, wireframe: true, transparent: true, opacity: 0.65 })
   );
-  const domeRing = new THREE.Mesh(new THREE.TorusGeometry(17.4, 0.32, 12, 48), mats.champagneGold);
+  const domeRing = new THREE.Mesh(new THREE.TorusGeometry(19.5, 0.42, 14, 56), mats.champagneGold);
   domeRing.rotation.x = Math.PI / 2;
   skylightGroup.add(domeGlass, domeMesh, domeRing);
 
-  // Giant Rooftop Luminous "Google G + X" Sculpture visible right through the glass dome!
+  // Volumetric Architectural Sunlight Shafts streaming down from the 34m Clerestory Dome!
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xfff5e0,
+    transparent: true,
+    opacity: 0.045,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  [
+    [-6, 16, 16],
+    [6, 16, 22],
+    [0, 18, 26],
+  ].forEach(([bx, by, bz]) => {
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 6.5, 32, 20, 1, true), beamMat);
+    shaft.position.set(bx, by, bz);
+    shaft.rotation.z = 0.14;
+    shaft.rotation.x = -0.1;
+    scene.add(shaft);
+  });
+
+  // Monumental Suspended "Google G + X" Architectural Sculpture high in the 38m Atrium!
   const roofX = new THREE.Group();
-  roofX.position.set(0, 8.2, 0);
+  roofX.position.set(0, 7.5, 0);
 
   // 4-color Google "G" Ring on the left
   const gGroup = new THREE.Group();
@@ -87,14 +157,14 @@ export function buildFloor2(scene, mats) {
   gColors.forEach((col, i) => {
     const arc = new THREE.Mesh(
       new THREE.TorusGeometry(3.2, 0.62, 12, 24, Math.PI * 0.44),
-      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.9 })
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.85, metalness: 0.5, roughness: 0.2 })
     );
     arc.rotation.z = i * (Math.PI * 0.5) - 0.35;
     gGroup.add(arc);
   });
   const gBar = new THREE.Mesh(
     new THREE.BoxGeometry(3.2, 0.95, 0.95),
-    new THREE.MeshStandardMaterial({ color: 0x4285f4, emissive: 0x4285f4, emissiveIntensity: 0.9 })
+    new THREE.MeshStandardMaterial({ color: 0x4285f4, emissive: 0x4285f4, emissiveIntensity: 0.85, metalness: 0.5, roughness: 0.2 })
   );
   gBar.position.set(1.5, 0, 0);
   gGroup.add(gBar);

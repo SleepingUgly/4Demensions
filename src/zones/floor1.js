@@ -56,24 +56,30 @@ export function buildFloor1(scene, mats) {
   grass.position.y = -0.45;
   scene.add(grass);
 
-  // 270-degree Panoramic Glass Curtain Walls + Slim Titanium Mullions + Champagne Gold Waistline
+  // 270-degree Panoramic Glass Curtain Walls rising to soaring 34m Bay View height!
+  const WALL_H = 34;
   const buildGlassWall = (w, h, x, y, z, rotY = 0) => {
     const g = new THREE.Group();
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.glass);
     g.add(pane);
-    const mullions = Math.max(2, Math.floor(w / 6));
+    const mullions = Math.max(2, Math.floor(w / 5));
     for (let i = 0; i <= mullions; i++) {
       const mx = -w / 2 + (w / mullions) * i;
-      const post = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.18), mats.titanium);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, h, 0.24), mats.titanium);
       post.position.set(mx, 0, 0);
       g.add(post);
     }
-    // Champagne gold waistline strip at y=10 (between 1F and 2F)
-    const waist = new THREE.Mesh(new THREE.BoxGeometry(w, 0.35, 0.28), mats.champagneGold);
-    waist.position.set(0, 0, 0);
-    g.add(waist);
-    const waistGlow = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.32), mats.glowWarm);
-    waistGlow.position.set(0, -0.2, 0);
+    // Horizontal structural transoms (1F->2F waistline at y=10, mid-clerestory at y=22, roof header at y=33.8)
+    [-7, 5, 16.8].forEach((hy, idx) => {
+      const beam = new THREE.Mesh(
+        new THREE.BoxGeometry(w, idx === 0 ? 0.42 : 0.24, 0.34),
+        idx === 0 ? mats.champagneGold : mats.steelBeam
+      );
+      beam.position.set(0, hy, 0);
+      g.add(beam);
+    });
+    const waistGlow = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, 0.36), mats.glowWarm);
+    waistGlow.position.set(0, -7.25, 0);
     g.add(waistGlow);
 
     g.position.set(x, y, z);
@@ -82,33 +88,66 @@ export function buildFloor1(scene, mats) {
   };
 
   // South front wall (split for grand sliding entrance at X: -5..5, Z: 45)
-  buildGlassWall(45, 20, -27.5, 10, 45, 0);
-  buildGlassWall(45, 20, 27.5, 10, 45, 0);
-  // Glass above entrance door
-  const topEntrance = new THREE.Mesh(new THREE.PlaneGeometry(10, 14), mats.glass);
-  topEntrance.position.set(0, 13, 45);
+  buildGlassWall(45, WALL_H, -27.5, WALL_H / 2, 45, 0);
+  buildGlassWall(45, WALL_H, 27.5, WALL_H / 2, 45, 0);
+  // Glass above entrance door up to 34m
+  const topEntrance = new THREE.Mesh(new THREE.PlaneGeometry(10, WALL_H - 6), mats.glass);
+  topEntrance.position.set(0, 6 + (WALL_H - 6) / 2, 45);
   scene.add(topEntrance);
 
   // West, East, North panoramic curtain walls
-  buildGlassWall(90, 20, -50, 10, 0, Math.PI / 2);
-  buildGlassWall(90, 20, 50, 10, 0, -Math.PI / 2);
-  buildGlassWall(100, 20, 0, 10, -45, 0);
+  buildGlassWall(90, WALL_H, -50, WALL_H / 2, 0, Math.PI / 2);
+  buildGlassWall(90, WALL_H, 50, WALL_H / 2, 0, -Math.PI / 2);
+  buildGlassWall(100, WALL_H, 0, WALL_H / 2, -45, 0);
 
-  // Rounded ivory architectural corner pillars (matching exterior "四角大圓弧倒角")
+  // Monumental Google Bay View Cruciform Structural Steel Columns supporting the 34m canopy!
+  const buildCruciformColumn = (cx, cz) => {
+    const col = new THREE.Group();
+    const blade1 = new THREE.Mesh(new THREE.BoxGeometry(1.5, WALL_H + 1, 0.42), mats.steelBeam);
+    const blade2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, WALL_H + 1, 1.5), mats.steelBeam);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.45, 0.6, 16), mats.concrete);
+    plinth.position.y = -WALL_H / 2 + 0.3;
+    const goldBand = new THREE.Mesh(new THREE.BoxGeometry(1.58, 0.25, 1.58), mats.champagneGold);
+    goldBand.position.y = -WALL_H / 2 + 10;
+    col.add(blade1, blade2, plinth, goldBand);
+    col.position.set(cx, WALL_H / 2, cz);
+    scene.add(col);
+  };
   [
-    [-49.5, 44.5],
-    [49.5, 44.5],
-    [-49.5, -44.5],
-    [49.5, -44.5],
-  ].forEach(([cx, cz]) => {
-    const pillar = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 20.4, 24), mats.ivoryWall);
-    pillar.position.set(cx, 10, cz);
-    scene.add(pillar);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.26, 0.14, 12, 32), mats.champagneGold);
-    ring.rotation.x = Math.PI / 2;
-    ring.position.set(cx, 10, cz);
-    scene.add(ring);
-  });
+    [-49, 44], [49, 44], [-49, -44], [49, -44],
+    [-16, 36], [16, 36], [-16, 8], [16, 8],
+    [-16, -12], [16, -12],
+  ].forEach(([cx, cz]) => buildCruciformColumn(cx, cz));
+
+  // Architectural Indoor Courtyard Trees (Travertine Planters + Olive/Ficus Trees like real Google Bay View!)
+  const addIndoorTree = (tx, tz) => {
+    const tGroup = new THREE.Group();
+    const planter = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.15, 0.85, 20), mats.concrete);
+    planter.position.y = 0.425;
+    const soil = new THREE.Mesh(new THREE.CylinderGeometry(1.22, 1.22, 0.1, 20), mats.walnutWood);
+    soil.position.y = 0.84;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.24, 3.6, 10), mats.walnutWood);
+    trunk.position.y = 2.5;
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x4f7a49, roughness: 0.78 });
+    tGroup.add(planter, soil, trunk);
+    [
+      [0, 4.7, 0, 1.45],
+      [0.85, 4.1, 0.55, 1.05],
+      [-0.8, 4.2, -0.45, 1.1],
+      [0.35, 5.2, -0.5, 0.95],
+    ].forEach(([lx, ly, lz, r]) => {
+      const canopy = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 1), leafMat);
+      canopy.position.set(lx, ly, lz);
+      canopy.castShadow = true;
+      tGroup.add(canopy);
+    });
+    tGroup.position.set(tx, 0, tz);
+    scene.add(tGroup);
+  };
+  addIndoorTree(-11.5, 36);
+  addIndoorTree(11.5, 36);
+  addIndoorTree(-11.5, 14);
+  addIndoorTree(11.5, 14);
 
   // =========================================================================
   // 1. GRAND ENTRANCE (Z = 44.8) — SLIDING GLASS DOORS + PLAQUES + STATUS BOARD
@@ -375,25 +414,25 @@ export function buildFloor1(scene, mats) {
   const elevGroup = new THREE.Group();
   elevGroup.position.set(0, 0, 6);
 
-  // Cylindrical panoramic glass shaft spanning 1F -> 2F -> Roof
+  // Cylindrical panoramic glass shaft spanning 1F -> 2F -> 34m Soaring Roof!
   const elevShaft = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.8, 2.8, 20, 28, 1, true),
+    new THREE.CylinderGeometry(2.8, 2.8, 34, 28, 1, true),
     mats.glass
   );
-  elevShaft.position.y = 10;
+  elevShaft.position.y = 17;
   elevGroup.add(elevShaft);
 
   // Vertical champagne-gold guide rails & glowing cyan light strips
   [-2.65, 2.65].forEach((rx) => {
-    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 20, 0.22), mats.champagneGold);
-    rail.position.set(rx, 10, 0);
-    const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 19.6, 0.08), mats.glowCyan);
-    glowStrip.position.set(rx * 0.94, 10, 0);
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 34, 0.22), mats.champagneGold);
+    rail.position.set(rx, 17, 0);
+    const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 33.6, 0.08), mats.glowCyan);
+    glowStrip.position.set(rx * 0.94, 17, 0);
     elevGroup.add(rail, glowStrip);
   });
 
-  // Floor rings at 1F (y=0.05), 2F (y=10.05), and Top (y=19.8)
-  [0.06, 10.06, 19.8].forEach((ry) => {
+  // Floor rings at 1F (y=0.06), 2F (y=10.06), 22m, and Soaring Roof Anchor (y=33.6)
+  [0.06, 10.06, 22, 33.6].forEach((ry) => {
     const ring = new THREE.Mesh(new THREE.TorusGeometry(2.82, 0.12, 12, 36), mats.champagneGold);
     ring.rotation.x = Math.PI / 2;
     ring.position.y = ry;

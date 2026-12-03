@@ -1,11 +1,20 @@
 export const DEPARTMENTS = [
   {
+    id: 'world-4d',
+    name: '4D 超維度世界 (Tesseract)',
+    sub: '3D 步入 4D · W 軸超球體切片',
+    icon: '🌀',
+    floor: '4D',
+    pos: [0, -120, 14],
+    yaw: Math.PI,
+  },
+  {
     id: 'atrium',
     name: '中央挑高登月大廳',
-    sub: '全息星圖儀 · 入口大門',
+    sub: '40m 穹頂 · 全息星圖儀 · 4D 入口',
     icon: '🏛️',
     floor: 1,
-    pos: [0, 0, 35],
+    pos: [0, 0, 34],
     yaw: Math.PI,
   },
   {
@@ -92,6 +101,7 @@ export const DEPARTMENTS = [
 ];
 
 export function detectZoneName(pos) {
+  if (pos.y < -50) return '4D · 超維度超立方體星殿 (4th Dimension)';
   const f = pos.y >= 7.5 ? 2 : 1;
   if (f === 1) {
     if (pos.x < -20 && pos.z > -10 && pos.z < 36) return '1F · 虛擬外太空模擬室';
@@ -193,10 +203,11 @@ export class HUDManager {
           <div class="dept-name">${dept.name}</div>
           <div class="dept-sub">${dept.sub}</div>
         </div>
-        <span class="dept-floor">${dept.floor}F</span>
+        <span class="dept-floor">${dept.floor === '4D' ? '4D' : `${dept.floor}F`}</span>
       `;
       btn.addEventListener('click', () => {
-        this.onTeleport(dept.pos[0], dept.pos[1], dept.pos[2], dept.yaw, `${dept.floor}F · ${dept.name}`);
+        const tag = dept.floor === '4D' ? '4D' : `${dept.floor}F`;
+        this.onTeleport(dept.pos[0], dept.pos[1], dept.pos[2], dept.yaw, `${tag} · ${dept.name}`);
       });
       this.deptListEl.appendChild(btn);
     });
@@ -264,16 +275,48 @@ export class HUDManager {
   update(playerPos, playerYaw) {
     const zoneName = detectZoneName(playerPos);
     this.zoneLabelEl.textContent = zoneName;
+    const in4D = playerPos.y < -50;
     const is2F = playerPos.y >= 7.5;
-    this.floorBadgeEl.textContent = is2F ? '2F' : '1F';
-    this._drawMinimap(playerPos, playerYaw, is2F);
+    this.floorBadgeEl.textContent = in4D ? '4D' : is2F ? '2F' : '1F';
+    this._drawMinimap(playerPos, playerYaw, is2F, in4D);
   }
 
-  _drawMinimap(pos, yaw, is2F) {
+  _drawMinimap(pos, yaw, is2F, in4D = false) {
     const ctx = this.minimapCtx;
     const w = this.minimapCanvas.width;
     const h = this.minimapCanvas.height;
     ctx.clearRect(0, 0, w, h);
+
+    if (in4D) {
+      const cx = w / 2;
+      const cy = h / 2;
+      ctx.strokeStyle = 'rgba(82, 242, 255, 0.55)';
+      ctx.lineWidth = 1.5;
+      [72, 48, 24].forEach((r) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.stroke();
+      });
+      ctx.fillStyle = '#7df9ff';
+      ctx.font = '600 10px "Microsoft JhengHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('4D 超立方體星殿', cx, 16);
+
+      const px = cx + (pos.x / 30) * 72;
+      const py = cy + (pos.z / 30) * 72;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(-yaw + Math.PI);
+      ctx.fillStyle = '#ffdf7a';
+      ctx.beginPath();
+      ctx.moveTo(0, -6);
+      ctx.lineTo(4.5, 5);
+      ctx.lineTo(-4.5, 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      return;
+    }
 
     // Map X (-50..50) -> (10..w-10), Z (-45..45) -> (10..h-10)
     const toMX = (x) => 10 + ((x + 50) / 100) * (w - 20);

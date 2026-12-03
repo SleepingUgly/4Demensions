@@ -122,10 +122,19 @@
     <span id="interact-text">與物件互動</span>
   </div>
 
-  <!-- Simulation / Room Action Controls (contextual) -->
+  <!-- Contextual 4D W-Axis Dimension Controls (visible inside 4D World) -->
   <div id="sim-controls" class="sim-controls glass-panel hidden">
-    <div class="sim-title" id="sim-title">模擬控制面板</div>
-    <div class="sim-buttons" id="sim-buttons"></div>
+    <div class="sim-title">🌀 4D 第四維度座標控制 (W-Axis)</div>
+    <div class="w-axis-readout">
+      <span>目前 W 座標</span>
+      <strong id="w-axis-value">W = 0.00</strong>
+    </div>
+    <input id="w-axis-slider" type="range" min="-2.5" max="2.5" step="0.02" value="0" class="w-slider" />
+    <div class="w-axis-hint">按 <kbd>Q</kbd> / <kbd>R</kbd> 或拖曳滑桿沿第 4 維度移動，觀察四維超球體在 3D 空間憑空浮現與消失！</div>
+    <div class="sim-buttons">
+      <button id="btn-w-drift" class="hud-btn">✨ 開啟自動 W 軸漂移</button>
+      <button id="btn-exit-4d" class="hud-btn accent">🏛️ 返回 3D Google X 總部</button>
+    </div>
   </div>
 
   <!-- NPC Dialogue Modal -->

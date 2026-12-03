@@ -90,8 +90,11 @@ export class PlayerController {
     };
   }
 
-  // Computes ground height based on 1F, 2F slabs & cantilevered balcony (elevator-only vertical travel)
+  // Computes ground height based on 1F, 2F slabs, cantilevered balcony, or the 4D Hyper-World plaza
   _getFloorHeight(x, z, currentY) {
+    if (currentY < -50) {
+      return -120;
+    }
     if (currentY >= 7.5) {
       const inAtriumHole = Math.abs(x) < 11.7 && z > 10.3 && z < 33.7;
       if (!inAtriumHole) {
@@ -139,23 +142,38 @@ export class PlayerController {
 
       if (move.lengthSq() > 0.001) {
         move.normalize();
-        const nextX = THREE.MathUtils.clamp(this.position.x + move.x * speed * dt, -48.2, 48.2);
-        const maxZ = this.position.y >= 8.5 && Math.abs(nextX) < 11.4 ? 51.4 : 43.4;
-        const nextZ = THREE.MathUtils.clamp(this.position.z + move.z * speed * dt, -43.2, maxZ);
+        const in4D = this.position.y < -50;
+        let nextX = this.position.x + move.x * speed * dt;
+        let nextZ = this.position.z + move.z * speed * dt;
 
-        // Soft collision for 1F simulation room walls (allowing wide doorways at Z: 8..18)
-        let blocked = false;
-        if (this.position.y < 8) {
-          const crossingWestWall = (this.position.x > -20 && nextX <= -19.2) || (this.position.x < -20 && nextX >= -20.8);
-          const crossingEastWall = (this.position.x < 20 && nextX >= 19.2) || (this.position.x > 20 && nextX <= 20.8);
-          if ((crossingWestWall || crossingEastWall) && (nextZ < 8.5 || nextZ > 17.5) && nextZ > -10.5 && nextZ < 36.5) {
-            blocked = true;
+        if (in4D) {
+          // Circular 27m radius crystalline plaza in 4D World
+          const r = Math.hypot(nextX, nextZ);
+          if (r > 26.5) {
+            nextX = (nextX / r) * 26.5;
+            nextZ = (nextZ / r) * 26.5;
           }
-        }
-
-        if (!blocked) {
           this.position.x = nextX;
           this.position.z = nextZ;
+        } else {
+          nextX = THREE.MathUtils.clamp(nextX, -48.2, 48.2);
+          const maxZ = this.position.y >= 8.5 && Math.abs(nextX) < 11.4 ? 51.4 : 43.4;
+          nextZ = THREE.MathUtils.clamp(nextZ, -43.2, maxZ);
+
+          // Soft collision for 1F simulation room walls (allowing wide doorways at Z: 8..18)
+          let blocked = false;
+          if (this.position.y < 8) {
+            const crossingWestWall = (this.position.x > -20 && nextX <= -19.2) || (this.position.x < -20 && nextX >= -20.8);
+            const crossingEastWall = (this.position.x < 20 && nextX >= 19.2) || (this.position.x > 20 && nextX <= 20.8);
+            if ((crossingWestWall || crossingEastWall) && (nextZ < 8.5 || nextZ > 17.5) && nextZ > -10.5 && nextZ < 36.5) {
+              blocked = true;
+            }
+          }
+
+          if (!blocked) {
+            this.position.x = nextX;
+            this.position.z = nextZ;
+          }
         }
 
         // Smoothly face movement direction
