@@ -14,52 +14,46 @@ export function buildGoogleXCampus(scene, mats) {
   const interactables = [];
 
   // =========================================================================
-  // 1. REALISTIC EXTERIOR GOOGLE CAMPUS LANDSCAPE (Visible through Curtain Walls)
+  // 1. PHOTOREALISTIC 360° SILICON VALLEY GOOGLE CAMPUS WINDOW PANORAMA BACKDROP
   // =========================================================================
-  const lawn = new THREE.Mesh(
-    new THREE.PlaneGeometry(420, 420),
-    new THREE.MeshStandardMaterial({ color: 0x4e7c49, roughness: 0.92 })
-  );
-  lawn.rotation.x = -Math.PI / 2;
-  lawn.position.y = -0.45;
-  scene.add(lawn);
+  // Real architectural photography mapped onto a 115m-radius seamless mirrored cylinder
+  // right outside the glass curtain walls for genuine depth, perspective & parallax!
+  const texLoader = new THREE.TextureLoader();
+  const panoTex = texLoader.load('./campus-panorama.jpg');
+  panoTex.colorSpace = THREE.SRGBColorSpace;
+  panoTex.wrapS = THREE.MirroredRepeatWrapping;
+  panoTex.wrapT = THREE.ClampToEdgeWrapping;
+  panoTex.repeat.set(3, 1);
 
+  const panoCylinder = new THREE.Mesh(
+    new THREE.CylinderGeometry(118, 118, 86, 64, 1, true),
+    new THREE.MeshBasicMaterial({ map: panoTex, side: THREE.BackSide })
+  );
+  // Align photographic horizon cleanly with 1F eye-level & 2F mezzanine views
+  panoCylinder.position.set(0, 20, 0);
+  scene.add(panoCylinder);
+
+  // Subtle sunlit stone ground apron immediately outside the glass curtain walls
   const stonePlaza = new THREE.Mesh(
-    new THREE.PlaneGeometry(150, 140),
-    new THREE.MeshStandardMaterial({ color: 0xbac0c7, roughness: 0.72 })
+    new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({ color: 0xc9c6be, roughness: 0.78 })
   );
   stonePlaza.rotation.x = -Math.PI / 2;
-  stonePlaza.position.set(0, -0.41, 4);
+  stonePlaza.position.set(0, -0.42, 0);
   scene.add(stonePlaza);
 
-  // Landscaped campus trees & distant curved blue-glass neighboring Google campus towers
-  const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3f6f3c, roughness: 0.85 });
-  const extTowerMat = new THREE.MeshPhysicalMaterial({
-    color: 0x527a9e,
-    roughness: 0.14,
-    metalness: 0.7,
-    clearcoat: 0.9,
+  // Crisp 1F Natural Sunlight Patches streaming onto the seamless ivory floor through South glass!
+  const sunPatchMat = new THREE.MeshBasicMaterial({
+    color: 0xfff8e6,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
   });
-  for (let i = 0; i < 28; i++) {
-    const ang = (i / 28) * Math.PI * 2;
-    const dist = 68 + (i % 3) * 14;
-    const tx = Math.cos(ang) * dist;
-    const tz = Math.sin(ang) * dist;
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 5.5, 8), mats.walnut);
-    trunk.position.set(tx, 2.3, tz);
-    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2 + (i % 3) * 0.75, 1), foliageMat);
-    crown.position.set(tx, 6.2, tz);
-    scene.add(trunk, crown);
-  }
-  [
-    [-115, 22, -85, 48, 44, 28],
-    [120, 26, -70, 52, 52, 30],
-    [102, 18, 95, 42, 36, 26],
-    [-108, 22, 92, 46, 44, 26],
-  ].forEach(([bx, by, bz, bw, bh, bd]) => {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), extTowerMat);
-    tower.position.set(bx, by, bz);
-    scene.add(tower);
+  [-22, -11, 0, 11, 22].forEach((sx) => {
+    const patch = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 11), sunPatchMat);
+    patch.rotation.x = -Math.PI / 2;
+    patch.position.set(sx, 0.012, 39.2);
+    scene.add(patch);
   });
 
   // =========================================================================
