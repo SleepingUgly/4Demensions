@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { createSignTexture, createFormulaBoardTexture, createGoogleXLogoTexture } from '../materials.js';
+import {
+  createSignTexture,
+  createFormulaBoardTexture,
+  createGoogleXLogoTexture,
+  createGoogleGEmblemTexture,
+} from '../materials.js';
 
 export function buildFloor1(scene, mats) {
   const animators = [];
@@ -41,20 +46,184 @@ export function buildFloor1(scene, mats) {
   });
   scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-  // Main 1F floor slab
+  // Main 1F polished grey architectural terrazzo floor slab
   const floor1 = new THREE.Mesh(new THREE.BoxGeometry(100, 0.4, 90), mats.mainFloor);
   floor1.position.set(0, -0.2, 0);
   floor1.receiveShadow = true;
   scene.add(floor1);
 
-  // Subtle exterior grass plane visible through panoramic glass
+  // Authentic Real Google Lobby: Diagonal Herringbone Warm Light-Oak Parquet Floor Inset!
+  const lobbyParquet = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), mats.herringboneOak);
+  lobbyParquet.rotation.x = -Math.PI / 2;
+  lobbyParquet.position.set(0, 0.015, 27.5);
+  lobbyParquet.receiveShadow = true;
+  scene.add(lobbyParquet);
+
+  // Subtle brass transition trim framing the herringbone lobby parquet
+  const trimN = new THREE.Mesh(new THREE.BoxGeometry(34.2, 0.03, 0.14), mats.champagneGold);
+  trimN.position.set(0, 0.02, 10.5);
+  const trimW = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 34.2), mats.champagneGold);
+  trimW.position.set(-17, 0.02, 27.5);
+  const trimE = trimW.clone();
+  trimE.position.x = 17;
+  scene.add(trimN, trimW, trimE);
+
+  // =========================================================================
+  // REAL GOOGLE ARCHITECTURAL LOBBY ELEMENTS (Matching Photo References!)
+  // =========================================================================
+  // 1. Stepped Dark Feature Ceiling Soffit with Warm Recessed Downlights + Cyan Cove Lighting (Z: 34..44)
+  const soffit = new THREE.Mesh(new THREE.BoxGeometry(28, 0.65, 9.5), mats.darkMetal);
+  soffit.position.set(0, 9.4, 39.2);
+  const soffitCove = new THREE.Mesh(new THREE.BoxGeometry(28.2, 0.12, 9.7), mats.glowCyan);
+  soffitCove.position.set(0, 9.05, 39.2);
+  scene.add(soffit, soffitCove);
+  for (let dx = -10; dx <= 10; dx += 4) {
+    const downlight = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.08, 16), mats.glowWarm);
+    downlight.position.set(dx, 9.04, 39.2);
+    scene.add(downlight);
+  }
+
+  // Continuous Recessed Linear LED Ceiling Strips along West & East Terrazzo Corridors
+  [-17.5, 17.5].forEach((lx) => {
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.06, 52), mats.glowWarm);
+    strip.position.set(lx, 9.76, 12);
+    scene.add(strip);
+  });
+
+  // 2. Iconic Real Google Tiered Wooden Planter Islands with 4-Color Google Accent Trim + Lush Foliage!
+  const buildGooglePlanterIsland = (px, pz, rotY = 0) => {
+    const island = new THREE.Group();
+    const googleColors = [0x4285f4, 0xea4335, 0xfbbc05, 0x34a853];
+    for (let tier = 0; tier < 4; tier++) {
+      const w = 5.4 - tier * 0.45;
+      const d = 2.4 - tier * 0.22;
+      const woodTier = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, d), mats.lightOak);
+      woodTier.position.y = 0.11 + tier * 0.26;
+      woodTier.castShadow = true;
+      woodTier.receiveShadow = true;
+      const colorBand = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.04, 0.045, d + 0.04),
+        new THREE.MeshStandardMaterial({ color: googleColors[tier], roughness: 0.35 })
+      );
+      colorBand.position.y = 0.24 + tier * 0.26;
+      island.add(woodTier, colorBand);
+    }
+    // Lush layered indoor ferns & leafy foliage overflowing the top tier
+    const fernMatA = new THREE.MeshStandardMaterial({ color: 0x3b7a3e, roughness: 0.75 });
+    const fernMatB = new THREE.MeshStandardMaterial({ color: 0x529947, roughness: 0.72 });
+    for (let f = -1.6; f <= 1.6; f += 0.64) {
+      const bush = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.45 + (Math.abs(f) < 0.8 ? 0.18 : 0), 1),
+        Math.round(f * 10) % 2 === 0 ? fernMatA : fernMatB
+      );
+      bush.scale.set(1.15, 0.85, 1.0);
+      bush.position.set(f, 1.32, (Math.sin(f * 3) * 0.18));
+      bush.castShadow = true;
+      island.add(bush);
+    }
+    island.position.set(px, 0, pz);
+    island.rotation.y = rotY;
+    scene.add(island);
+  };
+  buildGooglePlanterIsland(-7.5, 31.5, 0.18);
+  buildGooglePlanterIsland(7.5, 31.5, -0.18);
+
+  // 3. Real Google Taiwan Vertical Natural-Oak Wood-Slat Architectural Meeting Pod with 4-Color "G" Logo!
+  const woodPod = new THREE.Group();
+  woodPod.position.set(-14.2, 0, 38.5);
+  const podBody = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.6, 6.2), mats.woodSlats);
+  podBody.position.y = 1.8;
+  podBody.castShadow = true;
+  podBody.receiveShadow = true;
+  const podRoofTrim = new THREE.Mesh(new THREE.BoxGeometry(5.75, 0.16, 6.35), mats.lightOak);
+  podRoofTrim.position.y = 3.68;
+  const podGlassDoor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 2.4), mats.glassDark);
+  podGlassDoor.position.set(2.82, 1.4, 0);
+  const podDoorFrame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.86, 2.52), mats.darkMetal);
+  podDoorFrame.position.set(2.8, 1.43, 0);
+  // Large 4-color Google "G" emblem mounted right onto the vertical wood slats (exact photo match!)
+  const gEmblemTex = createGoogleGEmblemTexture();
+  const gEmblem = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.3, 2.3),
+    new THREE.MeshStandardMaterial({ map: gEmblemTex, transparent: true, roughness: 0.35 })
+  );
+  gEmblem.position.set(0, 1.9, -3.14);
+  gEmblem.rotation.y = Math.PI;
+  woodPod.add(podBody, podRoofTrim, podDoorFrame, podGlassDoor, gEmblem);
+  scene.add(woodPod);
+
+  // 4. Real Google Collaborative Lounge (Deep Cobalt-Blue Modular Sofas + Round Oak Cafe Tables, East Atrium Z: 16..24)
+  const lounge = new THREE.Group();
+  lounge.position.set(13.2, 0, 20);
+  // Cobalt-blue modular L-sofa
+  const sofaSeat1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 1.05), mats.cobaltFabric);
+  sofaSeat1.position.set(0, 0.25, -2.2);
+  const sofaBack1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.72, 0.26), mats.cobaltFabric);
+  sofaBack1.position.set(0, 0.65, -2.62);
+  const sofaSeat2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.45, 3.6), mats.cobaltFabric);
+  sofaSeat2.position.set(1.4, 0.25, -0.2);
+  const sofaBack2 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 3.6), mats.cobaltFabric);
+  sofaBack2.position.set(1.82, 0.65, -0.2);
+  // Round light-oak collaborative cafe tables
+  [-0.8, 0.4].forEach((tz, idx) => {
+    const tTop = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.08, 24), mats.lightOak);
+    tTop.position.set(-0.6 + idx * 0.3, 0.72, tz);
+    const tLeg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.25, 0.72, 12), mats.darkMetal);
+    tLeg.position.set(-0.6 + idx * 0.3, 0.36, tz);
+    lounge.add(tTop, tLeg);
+  });
+  // Suspended acoustic ceiling cloud + warm pendant light over lounge
+  const acousticCloud = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.2, 0.14, 24),
+    new THREE.MeshStandardMaterial({ color: 0x7cb855, roughness: 0.85 })
+  );
+  acousticCloud.position.set(0.2, 6.2, -0.8);
+  lounge.add(sofaSeat1, sofaBack1, sofaSeat2, sofaBack2, acousticCloud);
+  scene.add(lounge);
+
+  // Realistic Landscaped Google Campus Exterior Plaza + Lush Trees + Distant Tech Campus Skyline
   const grass = new THREE.Mesh(
-    new THREE.PlaneGeometry(340, 340),
-    new THREE.MeshStandardMaterial({ color: 0x86c484, roughness: 0.9 })
+    new THREE.PlaneGeometry(380, 380),
+    new THREE.MeshStandardMaterial({ color: 0x5c8d56, roughness: 0.92 })
   );
   grass.rotation.x = -Math.PI / 2;
   grass.position.y = -0.45;
   scene.add(grass);
+
+  // Stone exterior campus plaza paving surrounding the building
+  const extPlaza = new THREE.Mesh(
+    new THREE.PlaneGeometry(148, 138),
+    new THREE.MeshStandardMaterial({ color: 0xbec3c8, roughness: 0.78 })
+  );
+  extPlaza.rotation.x = -Math.PI / 2;
+  extPlaza.position.set(0, -0.41, 4);
+  scene.add(extPlaza);
+
+  // Exterior manicured campus trees & distant neighboring glass office silhouettes visible through curtain walls
+  const extFoliageMat = new THREE.MeshStandardMaterial({ color: 0x457343, roughness: 0.85 });
+  const extBldgMat = new THREE.MeshStandardMaterial({ color: 0x6c87a3, roughness: 0.25, metalness: 0.65 });
+  for (let i = 0; i < 24; i++) {
+    const ang = (i / 24) * Math.PI * 2;
+    const dist = 68 + (i % 3) * 14;
+    const tx = Math.cos(ang) * dist;
+    const tz = Math.sin(ang) * dist;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.5, 5.5, 8), mats.walnutWood);
+    trunk.position.set(tx, 2.4, tz);
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2 + (i % 3) * 0.8, 1), extFoliageMat);
+    crown.position.set(tx, 6.4, tz);
+    scene.add(trunk, crown);
+  }
+  // Distant neighboring curved Google campus glass towers
+  [
+    [-110, 18, -85, 42, 36, 26],
+    [115, 22, -75, 48, 44, 28],
+    [95, 16, 95, 38, 32, 24],
+    [-105, 20, 90, 44, 40, 26],
+  ].forEach(([bx, by, bz, bw, bh, bd]) => {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), extBldgMat);
+    tower.position.set(bx, by, bz);
+    scene.add(tower);
+  });
 
   // 270-degree Panoramic Glass Curtain Walls rising to soaring 34m Bay View height!
   const WALL_H = 34;
