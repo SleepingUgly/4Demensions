@@ -572,6 +572,128 @@ export function createFloorplanFloorMaterials() {
   };
 }
 
+// Detailed Matte-Titanium TPU Supercomputer Rack texture with cooling louver grilles & status LEDs
+export function createTPURackTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 1024;
+  const ctx = c.getContext('2d');
+
+  // Matte brushed dark-titanium chassis
+  const bg = ctx.createLinearGradient(0, 0, 512, 1024);
+  bg.addColorStop(0, '#222a38');
+  bg.addColorStop(0.5, '#19202c');
+  bg.addColorStop(1, '#121822');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 512, 1024);
+
+  // Metallic outer bevel frame
+  ctx.strokeStyle = '#3d4a5e';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(10, 10, 492, 1004);
+
+  // 8 server blade modules with fine horizontal cooling vent grilles & status LEDs
+  for (let m = 0; m < 8; m++) {
+    const y0 = 44 + m * 116;
+    ctx.fillStyle = '#111720';
+    ctx.fillRect(36, y0, 440, 96);
+    ctx.strokeStyle = '#2d394b';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(36, y0, 440, 96);
+
+    // Fine cooling louver vent slots
+    ctx.fillStyle = '#080c12';
+    for (let v = 0; v < 6; v++) {
+      ctx.fillRect(56, y0 + 16 + v * 12, 300, 6);
+    }
+
+    // Crisp micro status LEDs on right side of each blade
+    const ledCols = ['#42f5b8', '#3ecaff', m % 3 === 0 ? '#ffd06b' : '#42f5b8'];
+    ledCols.forEach((col, i) => {
+      ctx.fillStyle = col;
+      ctx.fillRect(386 + i * 24, y0 + 38, 12, 12);
+    });
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 16;
+  return tex;
+}
+
+// Mini Holographic Telemetry Screen mounted on front of TPU racks
+export function createMiniHoloTelemetryTexture(rackLabel = 'TPU v6 · POD-01') {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(10, 20, 36, 0.92)';
+  ctx.fillRect(0, 0, 512, 256);
+  ctx.strokeStyle = '#42f5b8';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(6, 6, 500, 244);
+
+  ctx.fillStyle = '#42f5b8';
+  ctx.font = '700 32px Consolas, monospace';
+  ctx.fillText(rackLabel, 26, 52);
+
+  ctx.fillStyle = '#a8ecff';
+  ctx.font = '500 24px Consolas, monospace';
+  ctx.fillText('TEMP: 14.8 mK  LOAD: 96.4%', 26, 104);
+  ctx.fillText('Q-LINK: SYNCED · 4.2 Tbps', 26, 146);
+
+  // Mini live waveform bar graph
+  for (let i = 0; i < 18; i++) {
+    const h = 18 + Math.round((Math.sin(i * 0.9) * 0.5 + 0.5) * 44);
+    ctx.fillStyle = i % 3 === 0 ? '#3ecaff' : '#42f5b8';
+    ctx.fillRect(28 + i * 25, 226 - h, 16, h);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Floating 3D World-Space [E] Interaction Prompt Sprite Texture
+export function createFloatingEPromptTexture(label) {
+  const c = document.createElement('canvas');
+  c.width = 640;
+  c.height = 128;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0, 0, 640, 128);
+
+  // Frosted dark glass pill
+  ctx.fillStyle = 'rgba(12, 18, 30, 0.86)';
+  ctx.beginPath();
+  ctx.roundRect(16, 20, 608, 88, 22);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(110, 240, 200, 0.85)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // [E] key badge
+  ctx.fillStyle = '#d4c098';
+  ctx.beginPath();
+  ctx.roundRect(38, 38, 52, 52, 12);
+  ctx.fill();
+  ctx.fillStyle = '#141923';
+  ctx.font = '800 32px "Segoe UI", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('E', 64, 65);
+
+  // Action text
+  ctx.fillStyle = '#f5efe6';
+  ctx.font = '600 28px "Segoe UI", "Microsoft JhengHei", sans-serif';
+  ctx.textAlign = 'left';
+  const clipped = label.length > 18 ? label.slice(0, 18) + '…' : label;
+  ctx.fillText(clipped, 108, 65);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createArchitecturalMaterials() {
   const woodSlats = makeWoodSlats(5, 1);
   const darkFloor = makeDarkTechFloor(12);

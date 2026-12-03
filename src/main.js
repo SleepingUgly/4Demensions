@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-import { createArchitecturalMaterials } from './engine/materials.js';
+import { createArchitecturalMaterials, createFloatingEPromptTexture } from './engine/materials.js';
 import { buildGoogleXCampus } from './engine/architecture.js';
 import { buildWorld4D, WORLD_4D_Y } from './engine/world4d.js';
 import { Floorplan3DEditor } from './engine/floorplan3d.js';
@@ -143,12 +143,57 @@ btnExit4D?.addEventListener('click', () => interactionContext.exit4DWorld());
 
 let activeInteractable = null;
 
+// =========================================================================
+// 1. IN-WORLD 3D FLOATING [E] INTERACTION BADGE SPRITE
+// =========================================================================
+const floatingBadgeMat = new THREE.SpriteMaterial({ transparent: true, depthTest: false });
+const floatingBadge = new THREE.Sprite(floatingBadgeMat);
+floatingBadge.scale.set(3.2, 0.64, 1);
+floatingBadge.visible = false;
+floatingBadge.renderOrder = 999;
+scene.add(floatingBadge);
+let lastBadgeId = null;
+
+// =========================================================================
+// 2. UNIFIED AI STUDIO INTERACTION HOOK: window.onObjectInteract(objectId)
+// =========================================================================
+// All E-key object & NPC interactions pass through this single unified API so
+// Google AI Studio can hook directly into it to trigger character narration or story!
+let externalAIStudioHandler = null;
+window.setAIStudioInteractHandler = (fn) => {
+  externalAIStudioHandler = typeof fn === 'function' ? fn : null;
+};
+
+window.onObjectInteract = (objectId, itemOverride = null) => {
+  const item = itemOverride || interactables.find((it) => it.id === objectId);
+  const payload = {
+    type: 'GOOGLE_X_OBJECT_INTERACT',
+    objectId,
+    label: item?.prompt || objectId,
+    position: item ? { x: item.position.x, y: item.position.y, z: item.position.z } : null,
+    timestamp: Date.now(),
+  };
+
+  // Notify parent Google AI Studio window if embedded via iframe
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage(payload, '*');
+  }
+  // Invoke custom registered handler if present
+  if (externalAIStudioHandler) {
+    try { externalAIStudioHandler(objectId, payload); } catch (_) {}
+  }
+  // Execute built-in local 3D interaction
+  if (item && typeof item.onInteract === 'function') {
+    item.onInteract(interactionContext);
+  }
+};
+
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') {
     hud.setViewModeText(controller.toggleViewMode());
   } else if (e.code === 'KeyE') {
     if (hud.isDialogueOpen()) hud.advanceDialogue();
-    else if (activeInteractable) activeInteractable.onInteract(interactionContext);
+    else if (activeInteractable) window.onObjectInteract(activeInteractable.id, activeInteractable);
   } else if (e.code === 'Escape') {
     hud.closeDialogue();
     hud.closeBridgeModal();
@@ -212,6 +257,24 @@ function animate() {
   }
   activeInteractable = nearest;
   hud.setInteractPrompt(nearest ? nearest.prompt : null);
+
+  // Update 3D floating [E] badge right above the nearest interactable object
+  if (nearest && !hud.isDialogueOpen()) {
+    if (lastBadgeId !== nearest.id) {
+      lastBadgeId = nearest.id;
+      if (floatingBadgeMat.map) floatingBadgeMat.map.dispose();
+      floatingBadgeMat.map = createFloatingEPromptTexture(nearest.prompt);
+      floatingBadgeMat.needsUpdate = true;
+    }
+    floatingBadge.visible = true;
+    floatingBadge.position.set(
+      nearest.position.x,
+      nearest.position.y + 1.45 + Math.sin(elapsed * 3.0) * 0.08,
+      nearest.position.z
+    );
+  } else {
+    floatingBadge.visible = false;
+  }
 
   hud.update(p, controller.yaw);
   updateZoneAtmosphere(p, dt);

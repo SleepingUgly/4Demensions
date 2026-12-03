@@ -7,6 +7,8 @@ import {
   createBotanicalLeafTexture,
   createEarthTexture,
   createMoonTexture,
+  createTPURackTexture,
+  createMiniHoloTelemetryTexture,
 } from './materials.js';
 
 export const FLOOR2_Y = 11;
@@ -1105,15 +1107,73 @@ export function buildGoogleXCampus(scene, mats) {
     qCores.push({ core, phase: idx * 1.2 });
   });
 
+  // Detailed Matte-Titanium TPU v6 Supercomputer Racks (Cooling louver grilles + top conduits + mini holo telemetry panels!)
+  const tpuBodyMat = new THREE.MeshStandardMaterial({
+    map: createTPURackTexture(),
+    roughness: 0.36,
+    metalness: 0.78,
+    envMapIntensity: 0.9,
+  });
+  let podNum = 1;
   [-15.5, 15.5].forEach((rx) => {
-    for (let rz = -38; rz <= -18; rz += 4) {
-      const rack = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.6, 2.4), mats.darkSteel);
-      rack.position.set(rx, 2.3, rz);
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.86, 3.8, 0.14), mats.ledMint);
-      strip.position.set(rx, 2.3, rz);
-      scene.add(rack, strip);
+    const faceSign = rx < 0 ? 1 : -1;
+    for (let rz = -38; rz <= -18; rz += 4.5) {
+      const rackGrp = new THREE.Group();
+      rackGrp.position.set(rx, 0, rz);
+
+      // Matte-titanium beveled server chassis with ventilation grilles
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(1.9, 4.6, 2.5), tpuBodyMat);
+      rack.position.y = 2.3;
+      rack.castShadow = true;
+      rack.receiveShadow = true;
+
+      // Brushed aluminum top manifold cap + vertical fiber conduit pipes
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(2.02, 0.16, 2.62), mats.anodizedAluminum);
+      cap.position.y = 4.68;
+      [-0.6, 0.6].forEach((pz) => {
+        const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.8, 10), mats.copper);
+        pipe.position.set(0, 5.6, pz);
+        rackGrp.add(pipe);
+      });
+
+      // Vertical mint/cyan fiber status strips on front corners
+      [-1.08, 1.08].forEach((sz) => {
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.1, 0.06), mats.ledMint);
+        strip.position.set(faceSign * 0.96, 2.3, sz);
+        rackGrp.add(strip);
+      });
+
+      // Angled Mini Holographic Telemetry Screen on the inward-facing front of each rack!
+      const holoMat = new THREE.MeshStandardMaterial({
+        map: createMiniHoloTelemetryTexture(`TPU v6 · POD-0${podNum++}`),
+        emissive: 0x164a40,
+        emissiveIntensity: 0.6,
+        roughness: 0.18,
+      });
+      const holoScreen = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.72, 1.45), holoMat);
+      holoScreen.position.set(faceSign * 1.02, 2.1, 0);
+      rackGrp.add(rack, cap, holoScreen);
+      scene.add(rackGrp);
     }
   });
+
+  // Add interactable on the TPU Supercomputer Racks row
+  interactables.push(
+    {
+      id: 'quantum-tpu-west',
+      position: new THREE.Vector3(-13.8, 1.8, -28),
+      radius: 3.8,
+      prompt: '檢視 TPU v6 超算機櫃遙測數據',
+      onInteract: (ctx) => ctx.showToast('🖥️ TPU v6 超算集群：負載 96.4% · 液冷溫度 14.8 mK · 光纖延遲 0.08ms'),
+    },
+    {
+      id: 'quantum-tpu-east',
+      position: new THREE.Vector3(13.8, 1.8, -28),
+      radius: 3.8,
+      prompt: '檢視 TPU v6 超算機櫃遙測數據',
+      onInteract: (ctx) => ctx.showToast('🖥️ TPU v6 超算集群：全部 10 組機櫃運行正常 · 4.2 Tbps 同步中'),
+    }
+  );
 
   const qLight = new THREE.PointLight(0x6ec8ff, 38, 36);
   qLight.position.set(0, 8.2, -28);
