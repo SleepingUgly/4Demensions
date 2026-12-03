@@ -29,9 +29,35 @@ export function buildGoogleXCampus(scene, mats) {
     new THREE.CylinderGeometry(118, 118, 86, 64, 1, true),
     new THREE.MeshBasicMaterial({ map: panoTex, side: THREE.BackSide })
   );
-  // Align photographic horizon cleanly with 1F eye-level & 2F mezzanine views
-  panoCylinder.position.set(0, 20, 0);
+  // Align photographic horizon cleanly for BOTH 1F eye-level and 2F mezzanine views
+  panoCylinder.position.set(0, 12, 0);
   scene.add(panoCylinder);
+
+  // Photorealistic 1F Google Lobby Architectural Feature Wall Photo (Limestone + Oak Slats + Glass Lounges!)
+  const lobbyWallTex = texLoader.load('./lobby-wall-1f.jpg');
+  lobbyWallTex.colorSpace = THREE.SRGBColorSpace;
+  lobbyWallTex.anisotropy = 16;
+  const lobbyWallPhotoMat = new THREE.MeshStandardMaterial({
+    map: lobbyWallTex,
+    roughness: 0.42,
+    metalness: 0.04,
+  });
+
+  // Mount crisp photorealistic architectural elevation panels on 1F West & East Atrium walls
+  // Flanking the West Outer-Space doorway (Z: 18..36 and Z: -10..8) & East Mars doorway
+  [
+    // West Atrium walls facing East (+X)
+    { x: -19.68, z: 27, rotY: Math.PI / 2 },
+    { x: -19.68, z: -1, rotY: Math.PI / 2 },
+    // East Atrium walls facing West (-X)
+    { x: 19.68, z: 27, rotY: -Math.PI / 2 },
+    { x: 19.68, z: -1, rotY: -Math.PI / 2 },
+  ].forEach(({ x, z, rotY }) => {
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(18, FLOOR2_Y), lobbyWallPhotoMat);
+    panel.position.set(x, FLOOR2_Y / 2, z);
+    panel.rotation.y = rotY;
+    scene.add(panel);
+  });
 
   // Subtle sunlit stone ground apron immediately outside the glass curtain walls
   const stonePlaza = new THREE.Mesh(
