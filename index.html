@@ -162,6 +162,14 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
 
+  <!-- Dedicated Floating Music Player Pill (Always visible, never crowded!) -->
+  <div id="music-pill" class="music-pill glass-panel">
+    <button id="btn-music-pause" class="hud-btn accent music-toggle-btn" title="暫停 / 播放音樂 (快捷鍵 M)">
+      ⏸️ 暫停音樂
+    </button>
+    <input id="music-volume" type="range" min="0" max="100" value="65" class="music-vol-slider" title="調整音量" />
+  </div>
+
   <!-- Bottom-Left Controls Hint -->
   <div class="controls-hint glass-panel">
     <span><kbd>WASD</kbd> 移動</span>
@@ -170,6 +178,7 @@
     <span><kbd>滑鼠拖曳</kbd> 旋轉視角</span>
     <span><kbd>V</kbd> 切換視角</span>
     <span><kbd>E</kbd> 互動</span>
+    <span><kbd>M</kbd> 音樂暫停</span>
   </div>
 
   <!-- AI Studio Bridge Modal -->

@@ -1,5 +1,5 @@
 // Background Music Controller using YouTube IFrame Player API
-// Plays the user's custom theme song immediately upon entering Google X HQ
+// Supports prominent Pause/Play button, Volume slider, and 'M' keyboard shortcut
 const VIDEO_ID = '39t_YLj16nA';
 const PLAYLIST_ID = 'PLLKLpP__vgB6IEr4530SKsXujY6Pr6pmD';
 
@@ -7,11 +7,41 @@ let player = null;
 let isPlaying = false;
 let wantAutoplay = false;
 let apiLoaded = false;
+let currentVol = 65;
 
 function updateButtonUI() {
-  const btn = document.getElementById('btn-toggle-bgm');
-  if (!btn) return;
-  btn.textContent = isPlaying ? '🎵 音樂：播放中' : '🔇 音樂：已暫停';
+  const topBtn = document.getElementById('btn-toggle-bgm');
+  const pillBtn = document.getElementById('btn-music-pause');
+  if (topBtn) {
+    topBtn.textContent = isPlaying ? '🎵 音樂：播放中' : '🔇 音樂：已暫停';
+  }
+  if (pillBtn) {
+    pillBtn.textContent = isPlaying ? '⏸️ 暫停音樂' : '▶️ 播放音樂';
+  }
+}
+
+function toggleMusic() {
+  if (!player) {
+    startHQMusic();
+    return;
+  }
+  if (isPlaying || wantAutoplay) {
+    wantAutoplay = false;
+    isPlaying = false;
+    try {
+      player.pauseVideo();
+      player.mute();
+    } catch (_) {}
+  } else {
+    wantAutoplay = true;
+    isPlaying = true;
+    try {
+      player.unMute();
+      player.setVolume(currentVol);
+      player.playVideo();
+    } catch (_) {}
+  }
+  updateButtonUI();
 }
 
 function ensureYouTubeAPI(onReady) {
@@ -39,7 +69,7 @@ export function startHQMusic() {
     if (player) {
       try {
         player.unMute();
-        player.setVolume(65);
+        player.setVolume(currentVol);
         player.playVideo();
         isPlaying = true;
         updateButtonUI();
@@ -66,21 +96,22 @@ export function startHQMusic() {
       },
       events: {
         onReady: (e) => {
-          e.target.setVolume(65);
+          e.target.setVolume(currentVol);
           if (wantAutoplay) {
             e.target.unMute();
             e.target.playVideo();
+          } else {
+            e.target.pauseVideo();
           }
         },
         onStateChange: (e) => {
-          // 1 = PLAYING, 0 = ENDED
           if (e.data === 1) {
             isPlaying = true;
             updateButtonUI();
           } else if (e.data === 2) {
             isPlaying = false;
             updateButtonUI();
-          } else if (e.data === 0) {
+          } else if (e.data === 0 && wantAutoplay) {
             e.target.playVideo();
           }
         },
@@ -90,12 +121,12 @@ export function startHQMusic() {
 
   ensureYouTubeAPI(initPlayer);
 
-  // Fallback for browsers that block unmuted autoplay when "Remember this device" auto-unlocks
+  // Fallback for browsers that block unmuted autoplay before first interaction
   const resumeOnFirstInteraction = () => {
     if (player && wantAutoplay && !isPlaying) {
       try {
         player.unMute();
-        player.setVolume(65);
+        player.setVolume(currentVol);
         player.playVideo();
       } catch (_) {}
     }
@@ -103,26 +134,37 @@ export function startHQMusic() {
   window.addEventListener('pointerdown', resumeOnFirstInteraction, { once: true });
   window.addEventListener('keydown', resumeOnFirstInteraction, { once: true });
 
-  const btn = document.getElementById('btn-toggle-bgm');
-  if (btn && !btn.dataset.bound) {
-    btn.dataset.bound = '1';
-    btn.addEventListener('click', () => {
-      if (!player) {
-        startHQMusic();
-        return;
+  // Bind top header button, bottom-right prominent pill button, volume slider, and 'M' key
+  const topBtn = document.getElementById('btn-toggle-bgm');
+  if (topBtn && !topBtn.dataset.bound) {
+    topBtn.dataset.bound = '1';
+    topBtn.addEventListener('click', toggleMusic);
+  }
+  const pillBtn = document.getElementById('btn-music-pause');
+  if (pillBtn && !pillBtn.dataset.bound) {
+    pillBtn.dataset.bound = '1';
+    pillBtn.addEventListener('click', toggleMusic);
+  }
+  const volSlider = document.getElementById('music-volume');
+  if (volSlider && !volSlider.dataset.bound) {
+    volSlider.dataset.bound = '1';
+    volSlider.addEventListener('input', () => {
+      currentVol = Number(volSlider.value);
+      if (player) {
+        try {
+          player.setVolume(currentVol);
+          if (currentVol === 0) player.mute();
+          else if (isPlaying) player.unMute();
+        } catch (_) {}
       }
-      if (isPlaying) {
-        wantAutoplay = false;
-        player.pauseVideo();
-        isPlaying = false;
-      } else {
-        wantAutoplay = true;
-        player.unMute();
-        player.setVolume(65);
-        player.playVideo();
-        isPlaying = true;
+    });
+  }
+  if (!window.__gxBgmKeyBound) {
+    window.__gxBgmKeyBound = true;
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'KeyM' && document.activeElement?.tagName !== 'INPUT') {
+        toggleMusic();
       }
-      updateButtonUI();
     });
   }
 }
