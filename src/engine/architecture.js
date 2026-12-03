@@ -285,34 +285,105 @@ export function buildGoogleXCampus(scene, mats) {
   reception.add(recBase, recTop, recGold);
   scene.add(reception);
 
-  // Architectural Potted Indoor Fiddle-Leaf Trees grounding the lobby & 2F suites
+  // Helper: Build a smooth rounded-rectangle architectural tier (beveled stadium profile)
+  const createRoundedTierGeo = (w, d, h, radius = 0.55) => {
+    const hw = w / 2, hd = d / 2, r = Math.min(radius, hw, hd);
+    const shape = new THREE.Shape();
+    shape.moveTo(-hw + r, -hd);
+    shape.lineTo(hw - r, -hd);
+    shape.quadraticCurveTo(hw, -hd, hw, -hd + r);
+    shape.lineTo(hw, hd - r);
+    shape.quadraticCurveTo(hw, hd, hw - r, hd);
+    shape.lineTo(-hw + r, hd);
+    shape.quadraticCurveTo(-hw, hd, -hw, hd - r);
+    shape.lineTo(-hw, -hd + r);
+    shape.quadraticCurveTo(-hw, -hd, -hw + r, -hd);
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: h,
+      bevelEnabled: true,
+      bevelThickness: 0.025,
+      bevelSize: 0.025,
+      bevelSegments: 3,
+      curveSegments: 14,
+    });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  };
+
+  // Helper: Build a realistic curved botanical leaf blade (no lumpy spheres/dodecahedrons!)
+  const createLeafBladeGeo = (length = 0.9, width = 0.22, arch = 0.35) => {
+    const geo = new THREE.PlaneGeometry(width, length, 2, 7);
+    const pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i);
+      const y = pos.getY(i) + length / 2; // 0 at base -> length at tip
+      const u = y / length;
+      // Taper width smoothly at base and pointed tip
+      const profile = Math.sin(Math.pow(u, 0.72) * Math.PI);
+      const bendZ = Math.pow(u, 1.85) * arch;
+      const cupZ = Math.abs(x) * 0.14;
+      pos.setXYZ(i, x * profile, y - Math.pow(u, 2.2) * arch * 0.45, bendZ + cupZ);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+
+  const fernLeafGeo = createLeafBladeGeo(0.95, 0.2, 0.48);
+  const broadLeafGeo = createLeafBladeGeo(1.15, 0.36, 0.32);
+  const snakeLeafGeo = createLeafBladeGeo(0.85, 0.14, 0.06);
+  const leafMatDeep = new THREE.MeshStandardMaterial({ color: 0x265c2e, roughness: 0.46, metalness: 0.04, side: THREE.DoubleSide });
+  const leafMatMid = new THREE.MeshStandardMaterial({ color: 0x387d3a, roughness: 0.44, metalness: 0.04, side: THREE.DoubleSide });
+  const leafMatFresh = new THREE.MeshStandardMaterial({ color: 0x529c44, roughness: 0.42, metalness: 0.03, side: THREE.DoubleSide });
+  const soilMat = new THREE.MeshStandardMaterial({ color: 0x2b2017, roughness: 0.95 });
+  const pebbleMat = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.72 });
+  const flowerMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.4, side: THREE.DoubleSide });
+
+  // Architectural Potted Indoor Botanical Trees (Real branching stems + individual curved leaves!)
   const addArchPlant = (px, py, pz, scale = 1.0) => {
     const p = new THREE.Group();
-    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * scale, 0.36 * scale, 0.65 * scale, 18), mats.concrete);
-    pot.position.y = 0.325 * scale;
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.46 * scale, 0.34 * scale, 0.68 * scale, 24), mats.concrete);
+    pot.position.y = 0.34 * scale;
     pot.castShadow = true;
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * scale, 0.08 * scale, 1.6 * scale, 8), mats.walnut);
-    stem.position.y = 1.15 * scale;
-    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b6e3b, roughness: 0.68 });
-    p.add(pot, stem);
+    pot.receiveShadow = true;
+    const potRim = new THREE.Mesh(new THREE.TorusGeometry(0.46 * scale, 0.025 * scale, 10, 24), mats.champagneGold);
+    potRim.rotation.x = Math.PI / 2;
+    potRim.position.y = 0.68 * scale;
+    const potSoil = new THREE.Mesh(new THREE.CylinderGeometry(0.42 * scale, 0.42 * scale, 0.06 * scale, 20), soilMat);
+    potSoil.position.y = 0.64 * scale;
+    p.add(pot, potRim, potSoil);
+
+    // 3 organic branching wooden stems + lush cluster of arching broad leaves
     [
-      [0, 1.95, 0, 0.55],
-      [0.35, 1.65, 0.25, 0.38],
-      [-0.32, 1.72, -0.22, 0.4],
-      [0.12, 2.25, -0.18, 0.34],
-    ].forEach(([lx, ly, lz, r]) => {
-      const l = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), leafMat);
-      l.position.set(lx * scale, ly * scale, lz * scale);
-      l.castShadow = true;
-      p.add(l);
+      [0, 0, 1.55, 0.05, 0.03],
+      [0.09, 0.06, 1.25, 0.16, 0.12],
+      [-0.08, -0.05, 1.15, -0.14, -0.1],
+    ].forEach(([bx, bz, h, rx, rz], sIdx) => {
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.025 * scale, 0.045 * scale, h * scale, 8), mats.walnut);
+      stem.position.set(bx * scale, (0.64 + h / 2) * scale, bz * scale);
+      stem.rotation.set(rx, 0, rz);
+      p.add(stem);
+
+      const leafCount = 9;
+      for (let i = 0; i < leafCount; i++) {
+        const ang = (i / leafCount) * Math.PI * 2 + sIdx * 0.9;
+        const leaf = new THREE.Mesh(broadLeafGeo, i % 3 === 0 ? leafMatDeep : i % 3 === 1 ? leafMatMid : leafMatFresh);
+        leaf.scale.setScalar((0.55 + (i % 3) * 0.14) * scale);
+        leaf.position.set((bx + Math.sin(rz) * 0.25) * scale, (0.62 + h * 0.85 + (i % 3) * 0.12) * scale, (bz + Math.sin(rx) * 0.25) * scale);
+        leaf.rotation.order = 'YXZ';
+        leaf.rotation.y = ang;
+        leaf.rotation.x = 0.35 + (i % 3) * 0.22;
+        leaf.castShadow = true;
+        p.add(leaf);
+      }
     });
+
     p.position.set(px, py, pz);
     scene.add(p);
   };
-  addArchPlant(-10.8, 0, 41.5, 1.15);
-  addArchPlant(10.8, 0, 41.5, 1.15);
-  addArchPlant(-10.8, 0, 14.5, 1.25);
-  addArchPlant(10.8, 0, 14.5, 1.25);
+  addArchPlant(-10.8, 0, 41.5, 1.1);
+  addArchPlant(10.8, 0, 41.5, 1.1);
+  addArchPlant(-10.8, 0, 14.5, 1.2);
+  addArchPlant(10.8, 0, 14.5, 1.2);
 
   // Helper to furnish each 2F Executive Researcher Suite with realistic monitors, ergonomic chair, warm desk lamp & plant
   const addExecutiveWorkstation = (wx, wz, facingNorth = true, accentMat = mats.ledCyan) => {
@@ -354,36 +425,100 @@ export function buildGoogleXCampus(scene, mats) {
   addArchPlant(-45.5, FLOOR2_Y, 39, 1.1);
   addArchPlant(45.5, FLOOR2_Y, 39, 1.1);
 
-  // Tiered Wooden Google Planter Islands with 4-Color Accent Trim + Lush Foliage
+  // Designer Real Google Tiered Rounded Wooden Planter Islands (Beveled Oak + 4-Color Accent + Real Multi-Species Botanical Foliage!)
   const buildPlanterIsland = (px, pz, rotY = 0) => {
     const island = new THREE.Group();
     const gCols = [0x4285f4, 0xea4335, 0xfbbc05, 0x34a853];
+
+    // Recessed shadow toe-kick base underneath for floating architectural look
+    const plinth = new THREE.Mesh(createRoundedTierGeo(5.0, 2.1, 0.09, 0.65), mats.darkSteel);
+    plinth.position.y = 0.0;
+    island.add(plinth);
+
+    // 4 Beveled Rounded-Corner Natural Oak Tiers with crisp recessed Google 4-color inlaid trim
     for (let t = 0; t < 4; t++) {
-      const w = 5.4 - t * 0.44;
-      const d = 2.4 - t * 0.22;
-      const tier = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, d), mats.lightOak);
-      tier.position.y = 0.11 + t * 0.25;
-      tier.castShadow = true;
-      tier.receiveShadow = true;
-      const trim = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 0.04, 0.045, d + 0.04),
-        new THREE.MeshPhysicalMaterial({ color: gCols[t], roughness: 0.2, clearcoat: 0.8 })
+      const w = 5.6 - t * 0.46;
+      const d = 2.5 - t * 0.24;
+      const yBase = 0.1 + t * 0.25;
+      const tierMesh = new THREE.Mesh(createRoundedTierGeo(w, d, 0.17, 0.72 - t * 0.06), mats.lightOak);
+      tierMesh.position.y = yBase;
+      tierMesh.castShadow = true;
+      tierMesh.receiveShadow = true;
+
+      // Thin sleek 4-color satin architectural strip tucked cleanly on the upper rim of each tier
+      const accentMesh = new THREE.Mesh(
+        createRoundedTierGeo(w + 0.03, d + 0.03, 0.032, 0.73 - t * 0.06),
+        new THREE.MeshStandardMaterial({ color: gCols[t], roughness: 0.3, metalness: 0.15 })
       );
-      trim.position.y = 0.24 + t * 0.25;
-      island.add(tier, trim);
+      accentMesh.position.y = yBase + 0.175;
+
+      // Subtle dark shadow reveal between tiers
+      const shadowGap = new THREE.Mesh(createRoundedTierGeo(w - 0.16, d - 0.16, 0.04, 0.65 - t * 0.06), mats.darkSteel);
+      shadowGap.position.y = yBase + 0.205;
+
+      island.add(tierMesh, accentMesh, shadowGap);
     }
-    const fA = new THREE.MeshStandardMaterial({ color: 0x357239, roughness: 0.72 });
-    const fB = new THREE.MeshStandardMaterial({ color: 0x4d9444, roughness: 0.7 });
-    for (let f = -1.6; f <= 1.6; f += 0.6) {
-      const bush = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.45 + (Math.abs(f) < 0.7 ? 0.18 : 0), 1),
-        Math.round(f * 10) % 2 === 0 ? fA : fB
-      );
-      bush.scale.set(1.15, 0.85, 1.0);
-      bush.position.set(f, 1.3, Math.sin(f * 3) * 0.18);
-      bush.castShadow = true;
-      island.add(bush);
+
+    // Top Recessed Planter Basin filled with dark soil & white decorative river pebbles
+    const basinY = 1.09;
+    const soilBed = new THREE.Mesh(createRoundedTierGeo(3.9, 1.5, 0.08, 0.48), soilMat);
+    soilBed.position.y = basinY;
+    island.add(soilBed);
+
+    // Decorative white architectural pebbles scattered along the soil border
+    for (let i = 0; i < 24; i++) {
+      const ang = (i / 24) * Math.PI * 2;
+      const pebble = new THREE.Mesh(new THREE.SphereGeometry(0.055 + (i % 3) * 0.018, 8, 6), pebbleMat);
+      pebble.scale.set(1.3, 0.55, 1.0);
+      pebble.position.set(Math.cos(ang) * 1.65, basinY + 0.09, Math.sin(ang) * 0.52);
+      island.add(pebble);
     }
+
+    // Real Multi-Species Lush Botanical Arrangement (65+ individually sculpted curved leaves!)
+    // 1. Center & flanking arching Sword Fern / Tropical Rosettes
+    [-1.25, 0, 1.25].forEach((rx, rIdx) => {
+      const count = rIdx === 1 ? 18 : 14;
+      for (let i = 0; i < count; i++) {
+        const ang = (i / count) * Math.PI * 2 + rIdx * 0.5;
+        const ringLayer = i % 3; // 0: inner upright, 1: mid arching, 2: outer cascading
+        const leafGeo = ringLayer === 0 ? broadLeafGeo : fernLeafGeo;
+        const leafMat = ringLayer === 0 ? leafMatFresh : ringLayer === 1 ? leafMatMid : leafMatDeep;
+        const leaf = new THREE.Mesh(leafGeo, leafMat);
+        const s = (rIdx === 1 ? 0.92 : 0.76) * (0.85 + ringLayer * 0.12);
+        leaf.scale.setScalar(s);
+        leaf.position.set(rx + Math.cos(ang) * 0.14, basinY + 0.06, Math.sin(ang) * 0.12);
+        leaf.rotation.order = 'YXZ';
+        leaf.rotation.y = ang;
+        leaf.rotation.x = 0.18 + ringLayer * 0.34;
+        leaf.castShadow = true;
+        island.add(leaf);
+      }
+    });
+
+    // 2. Upright sculptural Snake Plant (虎尾蘭) accents tucked between rosettes
+    [-0.62, 0.62].forEach((sx, sIdx) => {
+      for (let i = 0; i < 7; i++) {
+        const blade = new THREE.Mesh(snakeLeafGeo, i % 2 === 0 ? leafMatDeep : leafMatFresh);
+        blade.scale.set(0.85, 0.75 + (i % 3) * 0.18, 0.85);
+        blade.position.set(sx + (i - 3) * 0.05, basinY + 0.05, ((i % 3) - 1) * 0.14);
+        blade.rotation.y = i * 0.8 + sIdx;
+        blade.rotation.x = 0.08 + (i % 2) * 0.06;
+        blade.castShadow = true;
+        island.add(blade);
+      }
+    });
+
+    // 3. Delicate white Peace-Lily accent blooms rising softly above the leaves
+    [-0.95, 0.12, 1.02].forEach((fx, fIdx) => {
+      const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.75, 6), leafMatMid);
+      stalk.position.set(fx, basinY + 0.42, (fIdx - 1) * 0.16);
+      const bloom = new THREE.Mesh(snakeLeafGeo, flowerMat);
+      bloom.scale.set(1.1, 0.28, 1.1);
+      bloom.position.set(fx, basinY + 0.76, (fIdx - 1) * 0.16);
+      bloom.rotation.set(0.35, fIdx * 1.4, 0);
+      island.add(stalk, bloom);
+    });
+
     island.position.set(px, 0, pz);
     island.rotation.y = rotY;
     scene.add(island);
