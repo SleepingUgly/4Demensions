@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { createArchitecturalMaterials } from './engine/materials.js';
 import { buildGoogleXCampus } from './engine/architecture.js';
 import { buildWorld4D, WORLD_4D_Y } from './engine/world4d.js';
+import { Floorplan3DEditor } from './engine/floorplan3d.js';
 import { createPlayerAvatar, buildNPCs } from './engine/characters.js';
 import { PlayerController } from './engine/controller.js';
 import { HUDManager } from './engine/hud.js';
@@ -86,6 +87,21 @@ const hud = new HUDManager(
   },
   () => controller.toggleViewMode()
 );
+
+// Initialize Interactive 2D-to-3D Floorplan Editor Module
+const floorplanEditor = new Floorplan3DEditor(scene, mats, {
+  onCollidersChanged: (colliders) => controller.setCustomColliders(colliders),
+  onFloorplanUpdated: (data, origin) => hud.setCustomFloorplan(data, origin),
+  onEnterIsometric: (cx, cz) => {
+    controller.enterIsometricPreview(cx, cz);
+    hud.showToast('🧊 已切換至 2.5D 等距視角預覽（拖曳滑鼠可環繞檢視，滾輪縮放）');
+  },
+  onWalkInside: (cx, cz) => {
+    controller.teleportTo(cx, 0, cz, Math.PI);
+    hud.showToast('🚶 已傳送進入自訂 3D 空間！可用 WASD 漫遊並測試牆壁碰撞');
+  },
+  showToast: (msg) => hud.showToast(msg),
+});
 
 const interactionContext = {
   showToast: (msg) => hud.showToast(msg),
@@ -186,6 +202,7 @@ function animate() {
   }
 
   for (let i = 0; i < animators.length; i++) animators[i](elapsed, dt, controller.position);
+  floorplanEditor.update(elapsed);
 
   let nearest = null, bestDist = Infinity;
   const p = controller.position;

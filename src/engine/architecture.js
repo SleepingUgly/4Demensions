@@ -5,6 +5,8 @@ import {
   createArchSignTexture,
   createDataWallTexture,
   createBotanicalLeafTexture,
+  createEarthTexture,
+  createMoonTexture,
 } from './materials.js';
 
 export const FLOOR2_Y = 11;
@@ -652,33 +654,83 @@ export function buildGoogleXCampus(scene, mats) {
     onInteract: (ctx) => ctx.showToast('☕ 已領取「雙予宙登月特調拿鐵」！研究靈感 +100%'),
   });
 
-  // Deep Cobalt-Blue Modular Sofa Lounge (East Atrium Z: 18..25)
+  // Large Plush, Soft Cloud-Style Cobalt Velvet Modular L-Sofa Lounge (East Atrium Z: 17..25)
   const lounge = new THREE.Group();
-  lounge.position.set(13.2, 0, 21);
-  const s1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 1.05), mats.cobaltSofa);
-  s1.position.set(0, 0.25, -2.2);
-  const b1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.72, 0.26), mats.cobaltSofa);
-  b1.position.set(0, 0.65, -2.62);
-  const s2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.45, 3.6), mats.cobaltSofa);
-  s2.position.set(1.4, 0.25, -0.2);
-  const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 3.6), mats.cobaltSofa);
-  b2.position.set(1.82, 0.65, -0.2);
-  [-0.8, 0.6].forEach((tz, i) => {
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.08, 24), mats.lightOak);
-    top.position.set(-0.5 + i * 0.3, 0.72, tz);
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.24, 0.72, 12), mats.darkSteel);
-    leg.position.set(-0.5 + i * 0.3, 0.36, tz);
+  lounge.position.set(12.2, 0, 21);
+
+  const makePlushCushion = (w, h, d, mat) => {
+    const geo = createRoundedTierGeo(w, d, h, 0.24);
+    const m = new THREE.Mesh(geo, mat);
+    m.castShadow = true;
+    m.receiveShadow = true;
+    return m;
+  };
+
+  // Generous larger L-sofa base frame + thick pillowy seat cushions + soft slanted backrests + wide armrests
+  const seatMain = makePlushCushion(5.2, 0.42, 1.45, mats.cobaltSofa);
+  seatMain.position.set(0.2, 0.14, -2.5);
+  const seatWing = makePlushCushion(1.45, 0.42, 4.6, mats.cobaltSofa);
+  seatWing.position.set(2.05, 0.14, 0.1);
+  // Soft individual seat top cushions (extra pillowy silhouette!)
+  [-1.5, 0.2, 1.9].forEach((cx) => {
+    const pad = makePlushCushion(1.55, 0.18, 1.28, mats.cobaltSofa);
+    pad.position.set(cx, 0.56, -2.42);
+    lounge.add(pad);
+  });
+  [-0.7, 0.95].forEach((cz) => {
+    const pad = makePlushCushion(1.28, 0.18, 1.52, mats.cobaltSofa);
+    pad.position.set(1.98, 0.56, cz);
+    lounge.add(pad);
+  });
+
+  // Plush rounded backrests & cozy armrests
+  const backMain = makePlushCushion(5.3, 0.88, 0.42, mats.cobaltSofa);
+  backMain.position.set(0.2, 0.52, -3.12);
+  const backWing = makePlushCushion(0.42, 0.88, 4.7, mats.cobaltSofa);
+  backWing.position.set(2.68, 0.52, 0.1);
+  const armLeft = makePlushCushion(0.42, 0.62, 1.48, mats.cobaltSofa);
+  armLeft.position.set(-2.35, 0.34, -2.5);
+  const armFront = makePlushCushion(1.48, 0.62, 0.42, mats.cobaltSofa);
+  armFront.position.set(2.05, 0.34, 2.35);
+
+  // Soft throw pillows (warm cream, sage green, baby blue & champagne gold!)
+  const pillowColors = [0xf5efe6, 0x9ec4a8, 0x9fd0f5, 0xe8d4a6, 0xf5efe6];
+  [
+    [-1.4, 0.92, -2.75, 0.25],
+    [0.2, 0.92, -2.75, -0.15],
+    [1.75, 0.92, -2.65, 0.35],
+    [2.28, 0.92, -0.8, -0.22],
+    [2.28, 0.92, 0.9, 0.2],
+  ].forEach(([px, py, pz, ry], i) => {
+    const pil = new THREE.Mesh(
+      new THREE.SphereGeometry(0.32, 16, 12),
+      new THREE.MeshStandardMaterial({ color: pillowColors[i], roughness: 0.9 })
+    );
+    pil.scale.set(1.15, 0.95, 0.48);
+    pil.position.set(px, py, pz);
+    pil.rotation.y = ry;
+    pil.castShadow = true;
+    lounge.add(pil);
+  });
+
+  // Round light-oak collaborative cafe tables
+  [-0.9, 0.7].forEach((tz, i) => {
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 28), mats.lightOak);
+    top.position.set(-0.6 + i * 0.35, 0.72, tz);
+    top.castShadow = true;
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.28, 0.72, 14), mats.darkSteel);
+    leg.position.set(-0.6 + i * 0.35, 0.36, tz);
     lounge.add(top, leg);
   });
   const cloud = new THREE.Mesh(
-    new THREE.CylinderGeometry(2.2, 2.2, 0.14, 24),
+    new THREE.CylinderGeometry(2.4, 2.4, 0.14, 28),
     new THREE.MeshStandardMaterial({ color: 0x74b34f, roughness: 0.85 })
   );
   cloud.position.set(0.2, 6.4, -0.8);
-  lounge.add(s1, b1, s2, b2, cloud);
+  lounge.add(seatMain, seatWing, backMain, backWing, armLeft, armFront, cloud);
   scene.add(lounge);
 
-  // Holographic Earth-Moon-Mars Architectural Centerpiece (X: 0, Z: 22)
+  // Holographic Earth-Moon Architectural Centerpiece with Realistic Earth & Cratered Moon Textures!
   const orrery = new THREE.Group();
   orrery.position.set(0, 0, 22);
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.3, 0.45, 36), mats.architecturalWhite);
@@ -687,13 +739,13 @@ export function buildGoogleXCampus(scene, mats) {
   pedRing.rotation.x = Math.PI / 2;
   pedRing.position.y = 0.46;
   const earth = new THREE.Mesh(
-    new THREE.SphereGeometry(1.55, 32, 24),
-    new THREE.MeshPhysicalMaterial({ color: 0x3596ff, emissive: 0x114a99, emissiveIntensity: 0.7, roughness: 0.2, clearcoat: 0.9 })
+    new THREE.SphereGeometry(1.55, 36, 28),
+    new THREE.MeshStandardMaterial({ map: createEarthTexture(), roughness: 0.35, metalness: 0.08 })
   );
   earth.position.y = 3.5;
   const earthWire = new THREE.Mesh(
-    new THREE.SphereGeometry(1.62, 22, 16),
-    new THREE.MeshBasicMaterial({ color: 0x7be6ff, wireframe: true, transparent: true, opacity: 0.25 })
+    new THREE.SphereGeometry(1.63, 22, 16),
+    new THREE.MeshBasicMaterial({ color: 0x7be6ff, wireframe: true, transparent: true, opacity: 0.18 })
   );
   earthWire.position.y = 3.5;
   const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.025, 8, 64), mats.ledCyan);
@@ -701,7 +753,10 @@ export function buildGoogleXCampus(scene, mats) {
   ringA.position.y = 3.5;
   const moonPivot = new THREE.Group();
   moonPivot.position.y = 3.5;
-  const moon = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), mats.architecturalWhite);
+  const moon = new THREE.Mesh(
+    new THREE.SphereGeometry(0.38, 22, 18),
+    new THREE.MeshStandardMaterial({ map: createMoonTexture(), roughness: 0.85 })
+  );
   moon.position.set(2.9, 0.25, 0);
   moonPivot.add(moon);
   orrery.add(ped, pedRing, earth, earthWire, ringA, moonPivot);

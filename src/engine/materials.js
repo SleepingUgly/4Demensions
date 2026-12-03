@@ -435,12 +435,151 @@ function makeNaturalOakGrain() {
   return tex;
 }
 
+// Brushed architectural steel / aluminum texture for structural columns
+function makeBrushedSteelTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 0, 512, 0);
+  g.addColorStop(0, '#bfc6cf');
+  g.addColorStop(0.5, '#d5dce4');
+  g.addColorStop(1, '#b5bdc7');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 2) {
+    ctx.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.09)' : 'rgba(60,70,85,0.08)';
+    ctx.fillRect(0, y, 512, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 6);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 16;
+  return tex;
+}
+
+// Soft woven velvet fabric texture for the plush cobalt-blue lounge sofa
+function makeVelvetFabricTexture(baseHex = '#19499e') {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 6000; i++) {
+    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(5,15,45,0.07)';
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(4, 4);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Realistic procedural Earth texture (oceans, continents, clouds) & Cratered Moon texture
+export function createEarthTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const ocean = ctx.createLinearGradient(0, 0, 0, 512);
+  ocean.addColorStop(0, '#1e5aa8');
+  ocean.addColorStop(0.5, '#1969c4');
+  ocean.addColorStop(1, '#184b91');
+  ctx.fillStyle = ocean;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Stylized realistic continents
+  const landBlobs = [
+    [220, 180, 95, 65], [270, 290, 55, 80], [520, 160, 110, 58],
+    [550, 270, 72, 78], [740, 185, 130, 72], [810, 340, 62, 42],
+  ];
+  landBlobs.forEach(([x, y, rx, ry]) => {
+    const lg = ctx.createRadialGradient(x, y, 8, x, y, Math.max(rx, ry));
+    lg.addColorStop(0, '#4f9c54');
+    lg.addColorStop(0.65, '#3b7f48');
+    lg.addColorStop(1, '#b8a574');
+    ctx.fillStyle = lg;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Polar ice caps
+  ctx.fillStyle = 'rgba(240, 248, 255, 0.85)';
+  ctx.fillRect(0, 0, 1024, 28);
+  ctx.fillRect(0, 484, 1024, 28);
+
+  // Soft swirling white clouds
+  for (let i = 0; i < 48; i++) {
+    const cx = Math.random() * 1024;
+    const cy = 40 + Math.random() * 432;
+    const rw = 30 + Math.random() * 90;
+    const rh = 8 + Math.random() * 18;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rw, rh, (Math.random() - 0.5) * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export function createMoonTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d6d2c9';
+  ctx.fillRect(0, 0, 512, 256);
+  for (let i = 0; i < 90; i++) {
+    const x = Math.random() * 512;
+    const y = Math.random() * 256;
+    const r = 3 + Math.random() * 18;
+    ctx.fillStyle = i % 3 === 0 ? 'rgba(130, 126, 118, 0.35)' : 'rgba(165, 160, 152, 0.25)';
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Exported textures for Floorplan-to-3D floor material selector
+export function createFloorplanFloorMaterials() {
+  const oak = makeHerringboneOak(6);
+  const marble = makeTerrazzo(6);
+  const gCanvas = document.createElement('canvas');
+  gCanvas.width = gCanvas.height = 512;
+  const gctx = gCanvas.getContext('2d');
+  gctx.fillStyle = '#6da358';
+  gctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 4000; i++) {
+    gctx.fillStyle = i % 2 === 0 ? 'rgba(145, 196, 108, 0.28)' : 'rgba(65, 118, 52, 0.25)';
+    gctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 6);
+  }
+  const grassTex = new THREE.CanvasTexture(gCanvas);
+  grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
+  grassTex.repeat.set(6, 6);
+  grassTex.colorSpace = THREE.SRGBColorSpace;
+
+  return {
+    oak: new THREE.MeshStandardMaterial({ map: oak.map, bumpMap: oak.bumpMap, bumpScale: 0.02, roughness: 0.32 }),
+    marble: new THREE.MeshStandardMaterial({ map: marble, roughness: 0.18, metalness: 0.08 }),
+    grass: new THREE.MeshStandardMaterial({ map: grassTex, roughness: 0.9 }),
+  };
+}
+
 export function createArchitecturalMaterials() {
   const woodSlats = makeWoodSlats(5, 1);
   const darkFloor = makeDarkTechFloor(12);
   const mars = makeMarsRegolith();
   const microcementTex = makeSeamlessIvoryMicrocement();
   const oakGrainTex = makeNaturalOakGrain();
+  const brushedSteelTex = makeBrushedSteelTexture();
+  const velvetTex = makeVelvetFabricTexture('#19499e');
 
   // Seamless, ultra-clean warm ivory microcement floor with subtle natural stone trowel texture (NO grids!)
   const seamlessIvoryFloor = new THREE.MeshStandardMaterial({
@@ -497,7 +636,8 @@ export function createArchitecturalMaterials() {
       envMapIntensity: 0.45,
     }),
     anodizedAluminum: new THREE.MeshStandardMaterial({
-      color: 0xbac2cc,
+      map: brushedSteelTex,
+      color: 0xd0d6de,
       roughness: 0.28,
       metalness: 0.85,
       envMapIntensity: 0.95,
@@ -533,9 +673,9 @@ export function createArchitecturalMaterials() {
       envMapIntensity: 1.0,
     }),
     cobaltSofa: new THREE.MeshStandardMaterial({
-      color: 0x164496,
-      roughness: 0.88,
-      metalness: 0.02,
+      map: velvetTex,
+      roughness: 0.92,
+      metalness: 0.01,
     }),
     // Crystal-clear architectural glass (zero milky haze!)
     curtainGlass: new THREE.MeshPhysicalMaterial({

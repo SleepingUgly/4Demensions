@@ -88,6 +88,9 @@
       <button id="btn-toggle-sidebar" class="hud-btn" title="收合/展開部門導覽">
         🧭 部門傳送
       </button>
+      <button id="btn-open-fp-editor" class="hud-btn accent" title="開啟 2D 平面圖即時轉 3D 空間編輯器">
+        📐 2D 轉 3D 空間編輯器
+      </button>
       <button id="btn-bridge" class="hud-btn accent" title="AI Studio 室外園區銜接">
         🚪 室外對接
       </button>
@@ -161,6 +164,51 @@
 
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden"></div>
+
+  <!-- Collapsible 2D Floorplan-to-3D Space Editor Panel -->
+  <section id="fp-editor-panel" class="fp-editor-panel glass-panel hidden">
+    <div class="fp-header">
+      <div class="fp-title">📐 2D 平面圖即時轉 3D 空間編輯器</div>
+      <button id="btn-close-fp-editor" class="close-btn" title="收合面板">✕</button>
+    </div>
+
+    <div class="fp-presets">
+      <span>一鍵範本：</span>
+      <button id="btn-fp-preset-living" class="hud-btn">🏠 雙予宙生活客廳</button>
+      <button id="btn-fp-preset-corridor" class="hud-btn">🌿 室外玻璃走廊</button>
+      <select id="fp-floor-select" class="fp-select" title="選擇地板材質">
+        <option value="oak">地板：人字拼橡木</option>
+        <option value="marble">地板：溫潤大理石</option>
+        <option value="grass">地板：陽光草地</option>
+      </select>
+    </div>
+
+    <div class="fp-tools">
+      <button class="hud-btn fp-tool-btn active" data-tool="wall">🧱 畫牆壁</button>
+      <button class="hud-btn fp-tool-btn" data-tool="door">🚪 放門</button>
+      <button class="hud-btn fp-tool-btn" data-tool="window">🪟 放窗</button>
+      <button class="hud-btn fp-tool-btn" data-tool="sofa">🛋️ 沙發</button>
+      <button class="hud-btn fp-tool-btn" data-tool="table">🪑 桌椅</button>
+      <button class="hud-btn fp-tool-btn" data-tool="plant">🌿 盆栽</button>
+      <button class="hud-btn fp-tool-btn" data-tool="holo">✨ 全息台</button>
+    </div>
+
+    <div class="fp-canvas-wrap">
+      <canvas id="fp-canvas" width="380" height="380"></canvas>
+      <div class="fp-canvas-tip">拖曳畫牆（自動吸附 0.5m 格線）· 點擊牆面放門／窗 · 點擊空白處放物件</div>
+    </div>
+
+    <div class="fp-actions">
+      <button id="btn-fp-build" class="hud-btn accent">✨ 生成 3D 空間</button>
+      <button id="btn-fp-iso" class="hud-btn">🧊 2.5D 等距預覽</button>
+      <button id="btn-fp-walk" class="hud-btn accent">🚶 傳送進入漫遊</button>
+    </div>
+    <div class="fp-actions secondary">
+      <button id="btn-fp-undo" class="hud-btn">↩️ 復原</button>
+      <button id="btn-fp-clear" class="hud-btn">🧹 清空畫布</button>
+      <button id="btn-fp-export" class="hud-btn">💾 匯出 JSON</button>
+    </div>
+  </section>
 
   <!-- Dedicated Floating Music Player Pill (Always visible, never crowded!) -->
   <div id="music-pill" class="music-pill glass-panel">

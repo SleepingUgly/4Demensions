@@ -13,10 +13,12 @@ export const DEPARTMENTS = [
   { id: 'vance-lab', name: 'Julian Vance 戰略研究室', sub: '登月園區沙盤 · 系統架構', icon: '🧬', floor: 2, pos: [-22, FLOOR2_Y, 24], yaw: -Math.PI / 2 },
   { id: 'tesla-lab', name: '尼古拉·特斯拉客座工坊', sub: '高壓線圈 · 無線輸電示範', icon: '⚡', floor: 2, pos: [22, FLOOR2_Y, 24], yaw: Math.PI / 2 },
   { id: 'balcony', name: '2F 懸挑觀景露台', sub: '遠眺藍灰玻璃園區廣場', icon: '🌿', floor: 2, pos: [0, FLOOR2_Y, 44], yaw: 0 },
+  { id: 'custom-3d', name: '自訂 2D→3D 擴建空間', sub: '平面圖即時生成 · 碰撞漫遊', icon: '📐', floor: 1, pos: [95, 0, 0], yaw: Math.PI },
 ];
 
 export function detectZoneName(pos) {
   if (pos.y < -50) return '4D · 超維度超立方體星殿 (4th Dimension)';
+  if (pos.x > 55) return '自訂 · 2D 轉 3D 擴建空間';
   if (pos.y < 8) {
     if (pos.x < -20 && pos.z > -10 && pos.z < 36) return '1F · 虛擬外太空模擬室';
     if (pos.x > 20 && pos.z > -10 && pos.z < 36) return '1F · 火星生活模擬室';
@@ -56,9 +58,16 @@ export class HUDManager {
     this.currentFilter = 'all';
     this.dialogueState = null;
     this.toastTimer = null;
+    this.customFloorplan = null;
+    this.customOrigin = { x: 95, z: 0 };
 
     this._renderDepartments();
     this._bindButtons();
+  }
+
+  setCustomFloorplan(data, origin) {
+    this.customFloorplan = data;
+    this.customOrigin = origin;
   }
 
   _bindButtons() {
@@ -144,15 +153,49 @@ export class HUDManager {
   update(pos, yaw) {
     this.zoneLabelEl.textContent = detectZoneName(pos);
     const in4D = pos.y < -50;
+    const inCustom = pos.x > 55 && !in4D;
     const is2F = pos.y >= 8;
-    this.floorBadgeEl.textContent = in4D ? '4D' : is2F ? '2F' : '1F';
-    this._drawMinimap(pos, yaw, is2F, in4D);
+    this.floorBadgeEl.textContent = in4D ? '4D' : inCustom ? '自訂' : is2F ? '2F' : '1F';
+    this._drawMinimap(pos, yaw, is2F, in4D, inCustom);
   }
 
-  _drawMinimap(pos, yaw, is2F, in4D) {
+  _drawMinimap(pos, yaw, is2F, in4D, inCustom = false) {
     const ctx = this.minimapCtx;
     const w = this.minimapCanvas.width, h = this.minimapCanvas.height;
     ctx.clearRect(0, 0, w, h);
+
+    if (inCustom && this.customFloorplan) {
+      const toX = (lx) => 12 + ((lx + 10) / 20) * (w - 24);
+      const toY = (lz) => 12 + ((lz + 10) / 20) * (h - 24);
+      ctx.strokeStyle = 'rgba(166, 196, 174, 0.45)';
+      ctx.strokeRect(12, 12, w - 24, h - 24);
+
+      for (const wall of this.customFloorplan.walls) {
+        ctx.strokeStyle = '#f5efe6';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(toX(wall.x1), toY(wall.z1));
+        ctx.lineTo(toX(wall.x2), toY(wall.z2));
+        ctx.stroke();
+      }
+      for (const op of this.customFloorplan.openings) {
+        const wall = this.customFloorplan.walls.find((x) => x.id === op.wallId);
+        if (!wall) continue;
+        const ox = wall.x1 + (wall.x2 - wall.x1) * op.t;
+        const oz = wall.z1 + (wall.z2 - wall.z1) * op.t;
+        ctx.fillStyle = op.type === 'door' ? '#6ef0c8' : '#7ecbff';
+        ctx.beginPath();
+        ctx.arc(toX(ox), toY(oz), 3.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const px = toX(pos.x - this.customOrigin.x);
+      const py = toY(pos.z - this.customOrigin.z);
+      ctx.save(); ctx.translate(px, py); ctx.rotate(-yaw + Math.PI);
+      ctx.fillStyle = '#6ef0c8';
+      ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return;
+    }
 
     if (in4D) {
       const cx = w / 2, cy = h / 2;

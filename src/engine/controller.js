@@ -21,6 +21,10 @@ export class PlayerController {
     this.lastX = 0;
     this.lastY = 0;
     this.elevatorRide = null;
+    this.customColliders = [];
+    this.isometricTarget = null;
+    this.isoAngle = 0.78;
+    this.isoDist = 22;
 
     this._bindEvents();
   }
@@ -43,11 +47,19 @@ export class PlayerController {
       const dy = e.clientY - this.lastY;
       this.lastX = e.clientX;
       this.lastY = e.clientY;
-      this.yaw -= dx * 0.0052;
-      this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.0042, -0.45, 1.0);
+      if (this.isometricTarget) {
+        this.isoAngle -= dx * 0.006;
+      } else {
+        this.yaw -= dx * 0.0052;
+        this.pitch = THREE.MathUtils.clamp(this.pitch + dy * 0.0042, -0.45, 1.0);
+      }
     });
     this.domElement.addEventListener('wheel', (e) => {
-      this.zoom = THREE.MathUtils.clamp(this.zoom + e.deltaY * 0.0045, 3.0, 15.0);
+      if (this.isometricTarget) {
+        this.isoDist = THREE.MathUtils.clamp(this.isoDist + e.deltaY * 0.015, 10, 42);
+      } else {
+        this.zoom = THREE.MathUtils.clamp(this.zoom + e.deltaY * 0.0045, 3.0, 15.0);
+      }
     }, { passive: true });
     this.domElement.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -58,7 +70,35 @@ export class PlayerController {
     return this.firstPerson;
   }
 
+  setCustomColliders(list) {
+    this.customColliders = list || [];
+  }
+
+  enterIsometricPreview(cx, cz) {
+    this.isometricTarget = new THREE.Vector3(cx, 1.2, cz);
+    this.isoDist = 22;
+  }
+
+  exitIsometricPreview() {
+    this.isometricTarget = null;
+  }
+
+  _hitsCustomWall(px, pz) {
+    const minDist = 0.55;
+    for (const c of this.customColliders) {
+      const dx = c.x2 - c.x1, dz = c.z2 - c.z1;
+      const lenSq = dx * dx + dz * dz;
+      if (lenSq < 0.0001) continue;
+      const t = THREE.MathUtils.clamp(((px - c.x1) * dx + (pz - c.z1) * dz) / lenSq, 0, 1);
+      const nearX = c.x1 + dx * t;
+      const nearZ = c.z1 + dz * t;
+      if (Math.hypot(px - nearX, pz - nearZ) < minDist) return true;
+    }
+    return false;
+  }
+
   teleportTo(x, y, z, yaw = Math.PI) {
+    this.isometricTarget = null;
     this.elevatorRide = null;
     this.position.set(x, y, z);
     this.velocityY = 0;
@@ -85,6 +125,17 @@ export class PlayerController {
   }
 
   update(dt, elapsed, paused = false) {
+    // 2.5D Isometric Overview Camera Mode for Floorplan-to-3D Preview
+    if (this.isometricTarget) {
+      const t = this.isometricTarget;
+      const cx = t.x + Math.cos(this.isoAngle) * this.isoDist;
+      const cz = t.z + Math.sin(this.isoAngle) * this.isoDist;
+      const cy = this.isoDist * 0.85;
+      this.camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 8));
+      this.camera.lookAt(t.x, t.y, t.z);
+      return;
+    }
+
     let moveSpeed = 0;
 
     if (this.elevatorRide) {
@@ -127,6 +178,12 @@ export class PlayerController {
           if (r > 26.5) { nx = (nx / r) * 26.5; nz = (nz / r) * 26.5; }
           this.position.x = nx;
           this.position.z = nz;
+        } else if (this.position.x > 55) {
+          // Inside Custom 2D-to-3D Expansion Zone (X: 82..108, Z: -13..13) with real wall collision!
+          nx = THREE.MathUtils.clamp(nx, 82.5, 107.5);
+          nz = THREE.MathUtils.clamp(nz, -12.5, 12.5);
+          if (!this._hitsCustomWall(nx, this.position.z)) this.position.x = nx;
+          if (!this._hitsCustomWall(this.position.x, nz)) this.position.z = nz;
         } else {
           nx = THREE.MathUtils.clamp(nx, -48.2, 48.2);
           const maxZ = this.position.y >= 9.0 && Math.abs(nx) < 11.4 ? 51.4 : 43.4;
