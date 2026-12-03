@@ -732,7 +732,7 @@ export function buildGoogleXCampus(scene, mats) {
   lounge.add(seatMain, seatWing, backMain, backWing, armLeft, armFront, cloud);
   scene.add(lounge);
 
-  // Holographic Earth-Moon Architectural Centerpiece with Realistic Earth & Cratered Moon Textures!
+  // Holographic Real Satellite Earth-Moon Centerpiece (Google Earth Blue Marble + Atmospheric Fresnel Halo + Taiwan Link!)
   const orrery = new THREE.Group();
   orrery.position.set(0, 0, 22);
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.3, 0.45, 36), mats.architecturalWhite);
@@ -740,34 +740,78 @@ export function buildGoogleXCampus(scene, mats) {
   const pedRing = new THREE.Mesh(new THREE.TorusGeometry(3.95, 0.09, 12, 48), mats.champagneGold);
   pedRing.rotation.x = Math.PI / 2;
   pedRing.position.y = 0.46;
+
+  // High-resolution real satellite Earth sphere
+  const earthSatTex = loadPhotoTex('./earth-satellite.jpg');
   const earth = new THREE.Mesh(
-    new THREE.SphereGeometry(1.55, 36, 28),
-    new THREE.MeshStandardMaterial({ map: createEarthTexture(), roughness: 0.35, metalness: 0.08 })
+    new THREE.SphereGeometry(1.78, 64, 48),
+    new THREE.MeshStandardMaterial({
+      map: earthSatTex,
+      roughness: 0.42,
+      metalness: 0.08,
+    })
   );
-  earth.position.y = 3.5;
-  const earthWire = new THREE.Mesh(
-    new THREE.SphereGeometry(1.63, 22, 16),
-    new THREE.MeshBasicMaterial({ color: 0x7be6ff, wireframe: true, transparent: true, opacity: 0.18 })
-  );
-  earthWire.position.y = 3.5;
-  const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.025, 8, 64), mats.ledCyan);
+  earth.position.y = 3.6;
+
+  // Subtle Google Earth Atmospheric Blue Rim Halo (Fresnel shader matching real orbital view!)
+  const atmoMat = new THREE.ShaderMaterial({
+    transparent: true,
+    side: THREE.FrontSide,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    vertexShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormal = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vNormal;
+      varying vec3 vViewDir;
+      void main() {
+        float rim = 1.0 - max(dot(vNormal, vViewDir), 0.0);
+        float glow = pow(rim, 3.0) * 0.85;
+        gl_FragColor = vec4(0.35, 0.72, 1.0, glow);
+      }
+    `,
+  });
+  const earthAtmo = new THREE.Mesh(new THREE.SphereGeometry(1.86, 48, 36), atmoMat);
+  earthAtmo.position.y = 3.6;
+
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(3.15, 0.028, 8, 72), mats.ledCyan);
   ringA.rotation.x = Math.PI / 2.2;
-  ringA.position.y = 3.5;
+  ringA.position.y = 3.6;
   const moonPivot = new THREE.Group();
-  moonPivot.position.y = 3.5;
+  moonPivot.position.y = 3.6;
   const moon = new THREE.Mesh(
-    new THREE.SphereGeometry(0.38, 22, 18),
+    new THREE.SphereGeometry(0.4, 24, 18),
     new THREE.MeshStandardMaterial({ map: createMoonTexture(), roughness: 0.85 })
   );
-  moon.position.set(2.9, 0.25, 0);
+  moon.position.set(3.15, 0.25, 0);
   moonPivot.add(moon);
-  orrery.add(ped, pedRing, earth, earthWire, ringA, moonPivot);
+  orrery.add(ped, pedRing, earth, earthAtmo, ringA, moonPivot);
   scene.add(orrery);
 
   animators.push((t) => {
-    earth.rotation.y = t * 0.26;
-    earthWire.rotation.y = -t * 0.14;
-    moonPivot.rotation.y = t * 0.7;
+    earth.rotation.y = t * 0.2;
+    moonPivot.rotation.y = t * 0.65;
+  });
+
+  interactables.push({
+    id: 'google-earth-globe',
+    position: new THREE.Vector3(0, 1.8, 22),
+    radius: 5.2,
+    prompt: '開啟 Google Earth 台灣衛星實景',
+    onInteract: (ctx) => {
+      const url =
+        'https://earth.google.com/web/search/taiwan/@23.48007685,96.87809599,-30209.96056268a,60120549.73766327d,35y,0.00006398h,0t,0r/data=CiwiJgokCb1anhxn-jHAEWSoJoaEtkvAGWaVwlHRMl9AIX4_SvxVumTAQgIIAToDCgEwQgIIAA?hl=zh-TW&authuser=0';
+      window.open(url, '_blank', 'noopener,noreferrer');
+      ctx.showToast('🌍 已為你開啟 Google Earth 台灣衛星實景！');
+    },
   });
 
   // =========================================================================
