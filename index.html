@@ -7,6 +7,54 @@
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
+  <!-- High-Security Google X Researcher Gate -->
+  <div id="auth-gate" class="auth-gate">
+    <div class="auth-card glass-panel">
+      <div class="auth-logo">
+        <div class="brand-gx">
+          <svg class="google-g-svg" viewBox="0 0 24 24" width="24" height="24">
+            <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+            <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+            <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+          </svg>
+          <span class="brand-gx-sep">×</span>
+          <span class="brand-gx-x">X</span>
+        </div>
+      </div>
+      <h1 class="auth-title">
+        <span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span>
+        <span class="g-gold">X</span> · 雙予宙研究員門禁
+      </h1>
+      <p class="auth-subtitle">SECURITY CLEARANCE LEVEL A · PBKDF2-SHA256 加密驗證</p>
+
+      <form id="auth-form" class="auth-form" autocomplete="off">
+        <div class="auth-input-wrap">
+          <input
+            id="auth-password"
+            type="password"
+            placeholder="請輸入高強度研究員通行密碼"
+            autocomplete="current-password"
+            required
+          />
+          <button type="button" id="auth-toggle-vis" class="auth-eye-btn" title="顯示/隱藏密碼">👁️</button>
+        </div>
+
+        <label class="auth-remember">
+          <input type="checkbox" id="auth-remember" checked />
+          <span>記住此裝置（下次免重複輸入）</span>
+        </label>
+
+        <div id="auth-error" class="auth-error hidden"></div>
+
+        <button type="submit" id="auth-submit" class="hud-btn accent auth-submit-btn">
+          🔓 驗證並進入總部
+        </button>
+      </form>
+      <div class="auth-footer">雙予宙實驗室 · Est. 2026 · 授權人員專用</div>
+    </div>
+  </div>
+
   <div id="canvas-container"></div>
 
   <!-- Top Header Bar -->
@@ -39,6 +87,9 @@
       </button>
       <button id="btn-bridge" class="hud-btn accent" title="AI Studio 室外園區銜接">
         🚪 室外對接
+      </button>
+      <button id="btn-lock-hq" class="hud-btn" title="鎖定並登出總部門禁">
+        🔒 鎖定
       </button>
     </div>
   </header>
@@ -133,6 +184,6 @@ window.parent.postMessage({ type: "GOOGLE_X_EXIT_TO_OUTDOOR" }, "*");</code>
     </div>
   </div>
 
-  <script type="module" src="/src/main.js"></script>
+  <script type="module" src="/src/authGate.js"></script>
 </body>
 </html>
