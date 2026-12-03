@@ -348,15 +348,105 @@ export function createDataWallTexture(title, lines, accent = '#6ec8ff') {
   return tex;
 }
 
+// Seamless warm ivory architectural microcement / honed limestone texture (NO grid lines, NO tiles!)
+function makeSeamlessIvoryMicrocement() {
+  const s = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#f3ece2';
+  ctx.fillRect(0, 0, s, s);
+  // Soft organic trowel clouds (microcement realism, completely seamless!)
+  for (let i = 0; i < 160; i++) {
+    const x = Math.random() * s;
+    const y = Math.random() * s;
+    const r = 24 + Math.random() * 68;
+    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+    g.addColorStop(0, i % 2 === 0 ? 'rgba(255,252,246,0.14)' : 'rgba(205,194,178,0.11)');
+    g.addColorStop(1, 'rgba(243,236,226,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+  map.repeat.set(8, 8);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 16;
+  return map;
+}
+
+// Realistic botanical leaf texture with central midrib & lateral veins
+export function createBotanicalLeafTexture(baseHex = '#2f7235', highlightHex = '#5eb04f') {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  const g = ctx.createLinearGradient(0, 512, 0, 0);
+  g.addColorStop(0, '#1c4a21');
+  g.addColorStop(0.5, baseHex);
+  g.addColorStop(1, highlightHex);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 512);
+
+  // Central midrib vein
+  ctx.strokeStyle = 'rgba(180, 235, 140, 0.55)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(128, 512);
+  ctx.lineTo(128, 12);
+  ctx.stroke();
+
+  // Delicate diagonal lateral veins
+  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = 'rgba(160, 220, 120, 0.35)';
+  for (let y = 460; y > 40; y -= 28) {
+    ctx.beginPath();
+    ctx.moveTo(128, y);
+    ctx.quadraticCurveTo(70, y - 16, 12, y - 42);
+    ctx.moveTo(128, y);
+    ctx.quadraticCurveTo(186, y - 16, 244, y - 42);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 8;
+  return tex;
+}
+
+// Natural warm oak furniture wood grain texture
+function makeNaturalOakGrain() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d4b080';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let y = 0; y < 512; y += 3) {
+    ctx.fillStyle = y % 9 === 0 ? 'rgba(120, 82, 42, 0.14)' : 'rgba(255, 242, 220, 0.08)';
+    ctx.fillRect(0, y, 512, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.MirroredRepeatWrapping;
+  tex.repeat.set(2, 2);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 16;
+  return tex;
+}
+
 export function createArchitecturalMaterials() {
   const woodSlats = makeWoodSlats(5, 1);
   const darkFloor = makeDarkTechFloor(12);
   const mars = makeMarsRegolith();
+  const microcementTex = makeSeamlessIvoryMicrocement();
+  const oakGrainTex = makeNaturalOakGrain();
 
-  // Seamless, ultra-clean warm ivory microcement floor (NO grids, NO small tiles, NO glare haze!)
+  // Seamless, ultra-clean warm ivory microcement floor with subtle natural stone trowel texture (NO grids!)
   const seamlessIvoryFloor = new THREE.MeshStandardMaterial({
-    color: 0xf3ece1,
-    roughness: 0.48,
+    map: microcementTex,
+    color: 0xffffff,
+    roughness: 0.44,
     metalness: 0.02,
     envMapIntensity: 0.45,
   });
@@ -385,8 +475,8 @@ export function createArchitecturalMaterials() {
       metalness: 0.02,
     }),
     lightOak: new THREE.MeshStandardMaterial({
-      color: 0xd0ac7c,
-      roughness: 0.48,
+      map: oakGrainTex,
+      roughness: 0.42,
       metalness: 0.03,
     }),
     walnut: new THREE.MeshStandardMaterial({

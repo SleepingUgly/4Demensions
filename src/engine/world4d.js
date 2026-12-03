@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createArchSignTexture } from './materials.js';
 
-export const WORLD_4D_Y = -120;
+export const WORLD_4D_Y = -320;
 
 function createTesseract({ scale = 18, edgeColor = 0x52f2ff, nodeColor = 0xffd27a, nodeRadius = 0.36 }) {
   const group = new THREE.Group();
@@ -303,7 +303,9 @@ export function buildWorld4D(scene, mats) {
     sky4DMat.uniforms.uW.value = W;
     miniTess.update(t, 0, 0.9);
 
-    if (p.y < -50) {
+    const in4D = p.y < -50;
+    realm.visible = in4D;
+    if (in4D) {
       crystalCore.rotation.x = t * 0.35 + W * 0.6;
       crystalCore.rotation.y = t * 0.48 - W * 0.5;
       crystalCore.scale.setScalar(1.0 + Math.sin(W * 1.4) * 0.25);

@@ -4,6 +4,7 @@ import {
   createGoogleXSignTexture,
   createArchSignTexture,
   createDataWallTexture,
+  createBotanicalLeafTexture,
 } from './materials.js';
 
 export const FLOOR2_Y = 11;
@@ -26,11 +27,11 @@ export function buildGoogleXCampus(scene, mats) {
   panoTex.repeat.set(3, 1);
 
   const panoCylinder = new THREE.Mesh(
-    new THREE.CylinderGeometry(118, 118, 86, 64, 1, true),
+    new THREE.CylinderGeometry(88, 88, 72, 64, 1, true),
     new THREE.MeshBasicMaterial({ map: panoTex, side: THREE.BackSide })
   );
-  // Align photographic horizon cleanly for BOTH 1F eye-level and 2F mezzanine views
-  panoCylinder.position.set(0, 12, 0);
+  // Crisp eye-level Silicon Valley campus panorama right outside BOTH 1F and 2F glass curtain walls!
+  panoCylinder.position.set(0, 18, 0);
   scene.add(panoCylinder);
 
   const loadPhotoTex = (path, repeatX = 1) => {
@@ -407,9 +408,9 @@ export function buildGoogleXCampus(scene, mats) {
   const fernLeafGeo = createLeafBladeGeo(0.95, 0.2, 0.48);
   const broadLeafGeo = createLeafBladeGeo(1.15, 0.36, 0.32);
   const snakeLeafGeo = createLeafBladeGeo(0.85, 0.14, 0.06);
-  const leafMatDeep = new THREE.MeshStandardMaterial({ color: 0x265c2e, roughness: 0.46, metalness: 0.04, side: THREE.DoubleSide });
-  const leafMatMid = new THREE.MeshStandardMaterial({ color: 0x387d3a, roughness: 0.44, metalness: 0.04, side: THREE.DoubleSide });
-  const leafMatFresh = new THREE.MeshStandardMaterial({ color: 0x529c44, roughness: 0.42, metalness: 0.03, side: THREE.DoubleSide });
+  const leafMatDeep = new THREE.MeshStandardMaterial({ map: createBotanicalLeafTexture('#23592a', '#3d823e'), roughness: 0.42, metalness: 0.04, side: THREE.DoubleSide });
+  const leafMatMid = new THREE.MeshStandardMaterial({ map: createBotanicalLeafTexture('#337a36', '#5cb04b'), roughness: 0.4, metalness: 0.04, side: THREE.DoubleSide });
+  const leafMatFresh = new THREE.MeshStandardMaterial({ map: createBotanicalLeafTexture('#49943d', '#7cc95c'), roughness: 0.38, metalness: 0.03, side: THREE.DoubleSide });
   const soilMat = new THREE.MeshStandardMaterial({ color: 0x2b2017, roughness: 0.95 });
   const pebbleMat = new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 0.72 });
   const flowerMat = new THREE.MeshStandardMaterial({ color: 0xfaf8f2, roughness: 0.4, side: THREE.DoubleSide });
