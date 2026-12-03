@@ -1,3 +1,5 @@
+import { startHQMusic } from './engine/bgm.js';
+
 // High-Security Client-Side Gate using WebCrypto PBKDF2-SHA256 (200,000 iterations)
 // Plaintext password is NEVER stored in the repository or bundle.
 const SALT = '93e2320fbcc67c946e40edc7977e8bb3';
@@ -57,6 +59,9 @@ async function unlockAndBoot() {
   setTimeout(() => {
     gateEl.classList.add('hidden');
   }, 360);
+
+  // Immediately start our custom theme song upon entering the HQ!
+  startHQMusic();
 
   if (!appLoaded) {
     appLoaded = true;

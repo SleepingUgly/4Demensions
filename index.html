@@ -79,6 +79,9 @@
       </div>
     </div>
     <div class="header-actions">
+      <button id="btn-toggle-bgm" class="hud-btn" title="播放 / 暫停主題曲背景音樂">
+        🎵 音樂：準備中
+      </button>
       <button id="btn-toggle-view" class="hud-btn" title="切換第三人稱 / 第一人稱 (V)">
         👁️ 視角：<span id="view-mode-text">第三人稱</span>
       </button>
@@ -192,6 +195,9 @@ window.parent.postMessage({ type: "GOOGLE_X_EXIT_TO_OUTDOOR" }, "*");</code>
       </div>
     </div>
   </div>
+
+  <!-- Hidden YouTube BGM Player Host -->
+  <div id="yt-bgm-host" style="position:fixed;left:-9999px;top:-9999px;width:2px;height:2px;opacity:0;pointer-events:none;"></div>
 
   <script type="module" src="/src/authGate.js"></script>
 </body>
