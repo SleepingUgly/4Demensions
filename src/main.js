@@ -1,73 +1,99 @@
 import * as THREE from 'three';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { createSharedMaterials } from './materials.js';
-import { buildFloor1 } from './zones/floor1.js';
-import { buildFloor2 } from './zones/floor2.js';
-import { buildWorld4D, WORLD_4D_Y } from './zones/world4d.js';
-import { createPlayerAvatar, buildNPCs } from './entities.js';
-import { PlayerController } from './controller.js';
-import { HUDManager } from './hud.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
-// 1. Renderer & Scene Setup (Photorealistic PBR + PMREM Environment Reflections)
+import { createArchitecturalMaterials } from './engine/materials.js';
+import { buildGoogleXCampus } from './engine/architecture.js';
+import { buildWorld4D, WORLD_4D_Y } from './engine/world4d.js';
+import { createPlayerAvatar, buildNPCs } from './engine/characters.js';
+import { PlayerController } from './engine/controller.js';
+import { HUDManager } from './engine/hud.js';
+
+// 1. Photorealistic WebGL Renderer + ACES Filmic Tone Mapping
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
+renderer.toneMappingExposure = 0.96;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xd8e4ef, 0.0032);
+scene.fog = new THREE.FogExp2(0xd5e2ef, 0.0028);
 
-// Generate physically-based architectural environment map so steel, gold, glass & terrazzo reflect realistically!
+const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+
+// 2. Physically-Based Atmospheric Sky Shader (Rayleigh + Mie Scattering!)
+const sky = new Sky();
+sky.scale.setScalar(500);
+scene.add(sky);
+const skyUniforms = sky.material.uniforms;
+skyUniforms['turbidity'].value = 4.2;
+skyUniforms['rayleigh'].value = 1.65;
+skyUniforms['mieCoefficient'].value = 0.004;
+skyUniforms['mieDirectionalG'].value = 0.82;
+const sunVec = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(62), THREE.MathUtils.degToRad(38));
+skyUniforms['sunPosition'].value.copy(sunVec);
+
+// 3. PMREM Architectural Environment Map for Real Clearcoat, Glass & Brushed Metal Reflections
 const pmrem = new THREE.PMREMGenerator(renderer);
-const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-scene.environment = envTex;
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 pmrem.dispose();
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 480);
+// 4. Cinematic Post-Processing Pipeline (RenderPass + Subtle UnrealBloomPass + OutputPass)
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloomPass = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.34, // Subtle architectural bloom strength
+  0.45, // Smooth bloom radius
+  0.88  // High threshold so only LEDs, sunlight glints, Tesla arcs & 4D Tesseract glow!
+);
+composer.addPass(bloomPass);
+composer.addPass(new OutputPass());
 
-// 2. Global Lighting (Realistic Google Bay View Clerestory Daylight + Dynamic Zone Adaptation)
-const hemiLight = new THREE.HemisphereLight(0xf3f7fc, 0xc8baa6, 0.92);
+// 5. Realistic Architectural Lighting
+const hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0xbcaea0, 0.88);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xfff4e0, 1.55);
-sunLight.position.set(42, 78, 52);
+const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.65);
+sunLight.position.copy(sunVec).multiplyScalar(95);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
-sunLight.shadow.bias = -0.0005;
+sunLight.shadow.bias = -0.0004;
 sunLight.shadow.camera.near = 10;
-sunLight.shadow.camera.far = 180;
-const d = 64;
+sunLight.shadow.camera.far = 210;
+const d = 66;
 sunLight.shadow.camera.left = -d;
 sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d;
 sunLight.shadow.camera.bottom = -d;
 scene.add(sunLight);
 
-const atriumFill = new THREE.PointLight(0xfff1d6, 36, 68);
+const atriumFill = new THREE.PointLight(0xfff0d4, 34, 65);
 atriumFill.position.set(0, 22, 22);
 scene.add(atriumFill);
 
-// 3. Build World Geometry (1F + 2F + 4D Hyper-World + NPCs)
-const mats = createSharedMaterials();
-const f1 = buildFloor1(scene, mats);
-const f2 = buildFloor2(scene, mats);
+// 6. Build Entire World from Scratch (Google X Pavilion + 4D Hyper-World + NPCs)
+const mats = createArchitecturalMaterials();
+const campus = buildGoogleXCampus(scene, mats);
 const w4d = buildWorld4D(scene, mats);
 const npcs = buildNPCs(scene);
 
-const animators = [...f1.animators, ...f2.animators, ...w4d.animators, ...npcs.animators];
-const interactables = [...f1.interactables, ...f2.interactables, ...w4d.interactables, ...npcs.interactables];
+const animators = [...campus.animators, ...w4d.animators, ...npcs.animators];
+const interactables = [...campus.interactables, ...w4d.interactables, ...npcs.interactables];
 
-// 4. Build Player Avatar & Controller
+// 7. Player Avatar, Controller & HUD
 const playerAvatar = createPlayerAvatar();
 scene.add(playerAvatar.root);
 const controller = new PlayerController(camera, renderer.domElement, playerAvatar);
 
-// 5. Build HUD & Interaction Context
 const hud = new HUDManager(
   (x, y, z, yaw, label) => {
     controller.teleportTo(x, y, z, yaw);
@@ -80,27 +106,23 @@ const interactionContext = {
   showToast: (msg) => hud.showToast(msg),
   openDialogue: (data) => hud.openDialogue(data),
   openBridgeModal: () => hud.openBridgeModal(),
-  teleportTo: (x, y, z, label) => {
-    controller.teleportTo(x, y, z, Math.PI);
-    hud.showToast(`🚀 已抵達：${label}`);
-  },
   rideElevator: (targetFloor) => {
-    hud.showToast(targetFloor === 2 ? '🛗 全景觀光電梯上升中 → 前往 2F 研究員層...' : '🛗 全景觀光電梯下降中 → 返回 1F 登月大廳...');
+    hud.showToast(targetFloor === 2 ? '🛗 全景玻璃電梯上升中 → 2F 研究員專屬層...' : '🛗 全景玻璃電梯下降中 → 1F Google X 大廳...');
     controller.startElevatorRide(targetFloor, () => {
-      hud.showToast(targetFloor === 2 ? '✨ 已抵達 2F 研究員專屬層！' : '🏛️ 已抵達 1F 中央挑高登月大廳！');
+      hud.showToast(targetFloor === 2 ? '✨ 已抵達 2F 研究員專屬層！' : '🏛️ 已抵達 1F Google X 登月大廳！');
     });
   },
   enter4DWorld: () => {
     controller.teleportTo(0, WORLD_4D_Y, 14, Math.PI);
-    hud.showToast('🌀 維度躍遷完成！你已從 3D 世界步入「4D 超維度世界」— 按 Q / R 沿第 4 維度 W 軸移動！');
+    hud.showToast('🌀 維度躍遷完成！你已步入「4D 超維度世界」— 按 Q / R 沿第 4 維度移動！');
   },
   exit4DWorld: () => {
     controller.teleportTo(-9, 0, 22, -Math.PI / 2);
-    hud.showToast('🏛️ 已安全返回 3D Google X 登月研究總部！');
+    hud.showToast('🏛️ 已返回 3D Google X 登月總部！');
   },
 };
 
-// 4D W-Axis HUD Controls Wiring
+// 4D W-Axis HUD Controls
 const simControlsEl = document.getElementById('sim-controls');
 const wSliderEl = document.getElementById('w-axis-slider');
 const wValueEl = document.getElementById('w-axis-value');
@@ -120,78 +142,52 @@ btnExit4D?.addEventListener('click', () => interactionContext.exit4DWorld());
 
 let activeInteractable = null;
 
-// Keyboard shortcuts for V (view mode) and E (interact / dialogue advance)
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyV') {
-    const fp = controller.toggleViewMode();
-    hud.setViewModeText(fp);
+    hud.setViewModeText(controller.toggleViewMode());
   } else if (e.code === 'KeyE') {
-    if (hud.isDialogueOpen()) {
-      hud.advanceDialogue();
-    } else if (activeInteractable) {
-      activeInteractable.onInteract(interactionContext);
-    }
+    if (hud.isDialogueOpen()) hud.advanceDialogue();
+    else if (activeInteractable) activeInteractable.onInteract(interactionContext);
   } else if (e.code === 'Escape') {
     hud.closeDialogue();
     hud.closeBridgeModal();
   }
 });
 
-// Check URL params for AI Studio handoff
-const params = new URLSearchParams(window.location.search);
-if (params.get('from') === 'aistudio') {
-  hud.showToast('✨ 歡迎從 AI Studio 室外園區進入 Google X 登月研究總部！');
-}
-
-// 6. Dynamic Lighting Mood Based on Current Room
-const targetFogColor = new THREE.Color(0xd8e8f5);
-function updateZoneLighting(pos, dt) {
-  let hemiTarget = 0.92;
-  let sunTarget = 1.55;
-
+// Dynamic Zone Lighting & Bloom Adaptation
+const targetFog = new THREE.Color(0xd5e2ef);
+function updateZoneAtmosphere(pos, dt) {
+  let hemiT = 0.88, sunT = 1.65, bloomT = 0.32;
   if (pos.y < -50) {
-    // Inside the 4D Hyper-World!
-    hemiTarget = 0.32;
-    sunTarget = 0.18;
-    targetFogColor.setHex(0x070a1c);
-  } else if (pos.y < 7.5 && pos.x < -20 && pos.z > -10 && pos.z < 36) {
-    // Inside Virtual Outer Space Chamber -> Dark cosmic immersion!
-    hemiTarget = 0.22;
-    sunTarget = 0.15;
-    targetFogColor.setHex(0x050918);
-  } else if (pos.y < 7.5 && pos.x > 20 && pos.z > -10 && pos.z < 36) {
-    // Inside Mars Habitat -> Warm Martian amber!
-    hemiTarget = 0.55;
-    sunTarget = 0.45;
-    targetFogColor.setHex(0x4a2012);
-  } else if (pos.y < 7.5 && pos.z < -12) {
-    // Inside Quantum AI Core -> Sleek cool cryogenic glow
-    hemiTarget = 0.68;
-    sunTarget = 0.55;
-    targetFogColor.setHex(0x132238);
+    hemiT = 0.28; sunT = 0.14; bloomT = 0.62;
+    targetFog.setHex(0x050816);
+  } else if (pos.y < 8 && pos.x < -20 && pos.z > -10 && pos.z < 36) {
+    hemiT = 0.2; sunT = 0.12; bloomT = 0.55;
+    targetFog.setHex(0x040714);
+  } else if (pos.y < 8 && pos.x > 20 && pos.z > -10 && pos.z < 36) {
+    hemiT = 0.5; sunT = 0.4; bloomT = 0.38;
+    targetFog.setHex(0x451e10);
+  } else if (pos.y < 8 && pos.z < -12) {
+    hemiT = 0.65; sunT = 0.5; bloomT = 0.45;
+    targetFog.setHex(0x112036);
   } else {
-    // Realistic Google Bay View soaring daylight
-    hemiTarget = 0.92;
-    sunTarget = 1.55;
-    targetFogColor.setHex(0xd8e4ef);
+    targetFog.setHex(0xd5e2ef);
   }
-
   const k = Math.min(1, dt * 3.5);
-  hemiLight.intensity += (hemiTarget - hemiLight.intensity) * k;
-  sunLight.intensity += (sunTarget - sunLight.intensity) * k;
-  scene.fog.color.lerp(targetFogColor, k);
+  hemiLight.intensity += (hemiT - hemiLight.intensity) * k;
+  sunLight.intensity += (sunT - sunLight.intensity) * k;
+  bloomPass.strength += (bloomT - bloomPass.strength) * k;
+  scene.fog.color.lerp(targetFog, k);
 }
 
-// 7. Resize Handler
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  composer.setSize(window.innerWidth, window.innerHeight);
 });
 
-// 8. Main Animation Loop
 const clock = new THREE.Clock();
-
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
@@ -199,11 +195,8 @@ function animate() {
 
   controller.update(dt, elapsed, hud.isDialogueOpen());
 
-  // 4D W-Axis keyboard navigation (Q / R) & live HUD panel sync when inside 4D World
   const in4D = controller.position.y < -50;
-  if (simControlsEl) {
-    simControlsEl.classList.toggle('hidden', !in4D);
-  }
+  simControlsEl?.classList.toggle('hidden', !in4D);
   if (in4D) {
     if (controller.keys['KeyQ']) {
       w4d.state4D.autoDrift = false;
@@ -217,30 +210,21 @@ function animate() {
     if (wSliderEl) wSliderEl.value = w4d.state4D.wCoord.toFixed(2);
   }
 
-  // Run all room & NPC animations
-  for (let i = 0; i < animators.length; i++) {
-    animators[i](elapsed, dt, controller.position);
-  }
+  for (let i = 0; i < animators.length; i++) animators[i](elapsed, dt, controller.position);
 
-  // Find nearest interactable
-  let nearest = null;
-  let bestDist = Infinity;
+  let nearest = null, bestDist = Infinity;
   const p = controller.position;
   for (const item of interactables) {
     const dist = p.distanceTo(item.position);
-    if (dist < item.radius && dist < bestDist) {
-      bestDist = dist;
-      nearest = item;
-    }
+    if (dist < item.radius && dist < bestDist) { bestDist = dist; nearest = item; }
   }
   activeInteractable = nearest;
   hud.setInteractPrompt(nearest ? nearest.prompt : null);
 
-  // Update HUD & Dynamic Lighting
   hud.update(p, controller.yaw);
-  updateZoneLighting(p, dt);
+  updateZoneAtmosphere(p, dt);
 
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 animate();

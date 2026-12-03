@@ -1,0 +1,1056 @@
+import * as THREE from 'three';
+import {
+  createGoogleGTexture,
+  createGoogleXSignTexture,
+  createArchSignTexture,
+  createDataWallTexture,
+} from './materials.js';
+
+export const FLOOR2_Y = 11;
+const WALL_H = 32;
+
+export function buildGoogleXCampus(scene, mats) {
+  const animators = [];
+  const interactables = [];
+
+  // =========================================================================
+  // 1. REALISTIC EXTERIOR GOOGLE CAMPUS LANDSCAPE (Visible through Curtain Walls)
+  // =========================================================================
+  const lawn = new THREE.Mesh(
+    new THREE.PlaneGeometry(420, 420),
+    new THREE.MeshStandardMaterial({ color: 0x4e7c49, roughness: 0.92 })
+  );
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.y = -0.45;
+  scene.add(lawn);
+
+  const stonePlaza = new THREE.Mesh(
+    new THREE.PlaneGeometry(150, 140),
+    new THREE.MeshStandardMaterial({ color: 0xbac0c7, roughness: 0.72 })
+  );
+  stonePlaza.rotation.x = -Math.PI / 2;
+  stonePlaza.position.set(0, -0.41, 4);
+  scene.add(stonePlaza);
+
+  // Landscaped campus trees & distant curved blue-glass neighboring Google campus towers
+  const foliageMat = new THREE.MeshStandardMaterial({ color: 0x3f6f3c, roughness: 0.85 });
+  const extTowerMat = new THREE.MeshPhysicalMaterial({
+    color: 0x527a9e,
+    roughness: 0.14,
+    metalness: 0.7,
+    clearcoat: 0.9,
+  });
+  for (let i = 0; i < 28; i++) {
+    const ang = (i / 28) * Math.PI * 2;
+    const dist = 68 + (i % 3) * 14;
+    const tx = Math.cos(ang) * dist;
+    const tz = Math.sin(ang) * dist;
+    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 5.5, 8), mats.walnut);
+    trunk.position.set(tx, 2.3, tz);
+    const crown = new THREE.Mesh(new THREE.DodecahedronGeometry(3.2 + (i % 3) * 0.75, 1), foliageMat);
+    crown.position.set(tx, 6.2, tz);
+    scene.add(trunk, crown);
+  }
+  [
+    [-115, 22, -85, 48, 44, 28],
+    [120, 26, -70, 52, 52, 30],
+    [102, 18, 95, 42, 36, 26],
+    [-108, 22, 92, 46, 44, 26],
+  ].forEach(([bx, by, bz, bw, bh, bd]) => {
+    const tower = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), extTowerMat);
+    tower.position.set(bx, by, bz);
+    scene.add(tower);
+  });
+
+  // =========================================================================
+  // 2. SOARING 32m–40m CURVED BLUE-GLASS GOOGLE PAVILION SHELL & VAULTED ROOF
+  // =========================================================================
+  // 1F Polished Grey Terrazzo Slab
+  const floor1 = new THREE.Mesh(new THREE.BoxGeometry(100, 0.4, 90), mats.terrazzo);
+  floor1.position.set(0, -0.2, 0);
+  floor1.receiveShadow = true;
+  scene.add(floor1);
+
+  // Real Google Lobby: Glossy Clearcoat Diagonal Herringbone Warm Oak Parquet Inset!
+  const lobbyParquet = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), mats.herringboneOak);
+  lobbyParquet.rotation.x = -Math.PI / 2;
+  lobbyParquet.position.set(0, 0.015, 27.5);
+  lobbyParquet.receiveShadow = true;
+  scene.add(lobbyParquet);
+
+  // Brass inlay borders around herringbone parquet
+  [
+    [34.2, 0.03, 0.14, 0, 10.5],
+    [0.14, 0.03, 34.2, -17, 27.5],
+    [0.14, 0.03, 34.2, 17, 27.5],
+  ].forEach(([w, h, d, x, z]) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats.champagneGold);
+    b.position.set(x, 0.02, z);
+    scene.add(b);
+  });
+
+  // Blue-Grey Reflective Curtain-Wall Facade with Anodized Aluminum Mullions & Brise-Soleil Louvers
+  const buildCurtainWall = (w, h, x, y, z, rotY = 0) => {
+    const g = new THREE.Group();
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mats.curtainGlass);
+    g.add(glass);
+
+    const cols = Math.max(2, Math.floor(w / 4.5));
+    for (let i = 0; i <= cols; i++) {
+      const mx = -w / 2 + (w / cols) * i;
+      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.14, h, 0.28), mats.anodizedAluminum);
+      mullion.position.set(mx, 0, 0);
+      g.add(mullion);
+    }
+    // Horizontal spandrel beams & subtle shading louvers
+    [-5, 6, 15.8].forEach((hy, idx) => {
+      const transom = new THREE.Mesh(
+        new THREE.BoxGeometry(w, idx === 0 ? 0.45 : 0.26, 0.36),
+        idx === 0 ? mats.darkSteel : mats.anodizedAluminum
+      );
+      transom.position.set(0, hy, 0);
+      g.add(transom);
+    });
+    g.position.set(x, y, z);
+    g.rotation.y = rotY;
+    scene.add(g);
+  };
+
+  buildCurtainWall(45, WALL_H, -27.5, WALL_H / 2, 45, 0);
+  buildCurtainWall(45, WALL_H, 27.5, WALL_H / 2, 45, 0);
+  const entranceTopGlass = new THREE.Mesh(new THREE.PlaneGeometry(10, WALL_H - 6), mats.curtainGlass);
+  entranceTopGlass.position.set(0, 6 + (WALL_H - 6) / 2, 45);
+  scene.add(entranceTopGlass);
+  buildCurtainWall(90, WALL_H, -50, WALL_H / 2, 0, Math.PI / 2);
+  buildCurtainWall(90, WALL_H, 50, WALL_H / 2, 0, -Math.PI / 2);
+  buildCurtainWall(100, WALL_H, 0, WALL_H / 2, -45, 0);
+
+  // Monumental Google Bay View Cruciform Structural Steel Columns (rising full 32m!)
+  [
+    [-49, 44], [49, 44], [-49, -44], [49, -44],
+    [-16.5, 36], [16.5, 36], [-16.5, 8], [16.5, 8],
+    [-16.5, -12], [16.5, -12],
+  ].forEach(([cx, cz]) => {
+    const col = new THREE.Group();
+    const b1 = new THREE.Mesh(new THREE.BoxGeometry(1.35, WALL_H + 1, 0.38), mats.anodizedAluminum);
+    const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.38, WALL_H + 1, 1.35), mats.anodizedAluminum);
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.3, 0.5, 20), mats.concrete);
+    base.position.y = -WALL_H / 2 + 0.25;
+    col.add(b1, b2, base);
+    col.position.set(cx, WALL_H / 2, cz);
+    scene.add(col);
+  });
+
+  // Soaring 32m–40m Vaulted Steel-Arch Skylight Roof (Curved Architectural Trusses + Clerestory Light!)
+  const archCount = 9;
+  for (let i = 0; i < archCount; i++) {
+    const z = -42 + (i / (archCount - 1)) * 84;
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(-50, WALL_H, z),
+      new THREE.Vector3(0, WALL_H + 12, z),
+      new THREE.Vector3(50, WALL_H, z)
+    );
+    const archGeo = new THREE.TubeGeometry(curve, 36, 0.34, 10, false);
+    const archMesh = new THREE.Mesh(archGeo, mats.anodizedAluminum);
+    scene.add(archMesh);
+
+    // Recessed warm architectural LED ribbon along the underside of every other steel arch
+    if (i % 2 === 1) {
+      const ledCurve = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-48, WALL_H - 0.35, z),
+        new THREE.Vector3(0, WALL_H + 11.6, z),
+        new THREE.Vector3(48, WALL_H - 0.35, z)
+      );
+      const ledMesh = new THREE.Mesh(new THREE.TubeGeometry(ledCurve, 32, 0.08, 6, false), mats.ledWarm);
+      scene.add(ledMesh);
+    }
+  }
+
+  // Translucent curved glass skylight shell spanning the vaulted roof arches
+  const roofGeo = new THREE.PlaneGeometry(100, 90, 28, 12);
+  roofGeo.rotateX(Math.PI / 2);
+  const rPos = roofGeo.attributes.position;
+  for (let i = 0; i < rPos.count; i++) {
+    const nx = rPos.getX(i) / 50; // -1..1
+    rPos.setY(i, (1 - nx * nx) * 6.2);
+  }
+  roofGeo.computeVertexNormals();
+  const roofGlass = new THREE.Mesh(roofGeo, mats.clearGlass);
+  roofGlass.position.set(0, WALL_H + 0.2, 0);
+  scene.add(roofGlass);
+
+  // Longitudinal steel purlins connecting the arches
+  [-36, -18, 0, 18, 36].forEach((px) => {
+    const nx = px / 50;
+    const py = WALL_H + (1 - nx * nx) * 6.0;
+    const purlin = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.35, 90), mats.anodizedAluminum);
+    purlin.position.set(px, py, 0);
+    scene.add(purlin);
+  });
+
+  // Monumental Suspended "Google G + X" Architectural Sculpture high in the 36m Atrium!
+  const roofSculpture = new THREE.Group();
+  roofSculpture.position.set(0, 31.5, 22);
+  const gRing = new THREE.Group();
+  gRing.position.set(-4.6, 0, 0);
+  [0x4285f4, 0x34a853, 0xfbbc05, 0xea4335].forEach((col, i) => {
+    const arc = new THREE.Mesh(
+      new THREE.TorusGeometry(2.8, 0.52, 14, 28, Math.PI * 0.44),
+      new THREE.MeshPhysicalMaterial({ color: col, emissive: col, emissiveIntensity: 0.65, roughness: 0.12, metalness: 0.3, clearcoat: 1.0 })
+    );
+    arc.rotation.z = i * (Math.PI * 0.5) - 0.35;
+    gRing.add(arc);
+  });
+  const gBar = new THREE.Mesh(
+    new THREE.BoxGeometry(2.8, 0.84, 0.84),
+    new THREE.MeshPhysicalMaterial({ color: 0x4285f4, emissive: 0x4285f4, emissiveIntensity: 0.65, roughness: 0.12, clearcoat: 1.0 })
+  );
+  gBar.position.set(1.3, 0, 0);
+  gRing.add(gBar);
+
+  const xSculpt = new THREE.Group();
+  xSculpt.position.set(4.2, 0, 0);
+  const xA = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.1, 1.1), mats.champagneGold);
+  xA.rotation.z = Math.PI / 4;
+  const xB = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.1, 1.1), mats.ledCyan);
+  xB.rotation.z = -Math.PI / 4;
+  xSculpt.add(xA, xB);
+  roofSculpture.add(gRing, xSculpt);
+  scene.add(roofSculpture);
+
+  animators.push((t) => {
+    roofSculpture.rotation.y = Math.sin(t * 0.25) * 0.16;
+  });
+
+  // =========================================================================
+  // 3. 1F REAL GOOGLE LOBBY (Entrance, Planter Islands, Wood-Slat Pod, Lounge, Elevator)
+  // =========================================================================
+  // Sliding Automatic Glass Entrance Doors (Z = 44.8)
+  const leftDoor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 5.4, 0.12), mats.curtainGlass);
+  leftDoor.position.set(-2.35, 2.7, 44.8);
+  const rightDoor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 5.4, 0.12), mats.curtainGlass);
+  rightDoor.position.set(2.35, 2.7, 44.8);
+  scene.add(leftDoor, rightDoor);
+
+  // Entrance Header Sign (4-color Google + X)
+  const entranceSign = new THREE.Mesh(
+    new THREE.BoxGeometry(11.2, 2.1, 0.32),
+    new THREE.MeshStandardMaterial({ map: createGoogleXSignTexture({}), roughness: 0.2 })
+  );
+  entranceSign.position.set(0, 6.4, 44.5);
+  scene.add(entranceSign);
+
+  // Prominent Light-Background Google X Architectural Banner facing the player on 2F bridge
+  const atriumBanner = new THREE.Mesh(
+    new THREE.BoxGeometry(12.0, 2.4, 0.26),
+    new THREE.MeshStandardMaterial({
+      map: createGoogleXSignTexture({ lightBg: true, subtitle: '雙予宙實驗室 · GOOGLE X MOONSHOT FACTORY' }),
+      roughness: 0.22,
+    })
+  );
+  atriumBanner.position.set(0, 9.6, 10.3);
+  scene.add(atriumBanner);
+
+  animators.push((t, dt, p) => {
+    const near = Math.abs(p.x) < 6 && p.z > 40 && p.y < 3 && p.y > -10;
+    const target = near ? 4.3 : 2.35;
+    leftDoor.position.x += (-target - leftDoor.position.x) * Math.min(1, dt * 5);
+    rightDoor.position.x += (target - rightDoor.position.x) * Math.min(1, dt * 5);
+  });
+
+  interactables.push({
+    id: 'ai-studio-door',
+    position: new THREE.Vector3(0, 1.5, 42.5),
+    radius: 3.8,
+    prompt: '開啟「AI Studio 室外園區」對接介面',
+    onInteract: (ctx) => ctx.openBridgeModal(),
+  });
+
+  // Stepped Dark Feature Lobby Ceiling Soffit with Warm Downlights + Cyan Cove Strip
+  const soffit = new THREE.Mesh(new THREE.BoxGeometry(28, 0.65, 9.5), mats.darkSteel);
+  soffit.position.set(0, 10.2, 39.2);
+  const soffitCove = new THREE.Mesh(new THREE.BoxGeometry(28.2, 0.1, 9.7), mats.ledCyan);
+  soffitCove.position.set(0, 9.85, 39.2);
+  scene.add(soffit, soffitCove);
+  for (let dx = -10; dx <= 10; dx += 4) {
+    const dl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.06, 16), mats.ledWarm);
+    dl.position.set(dx, 9.84, 39.2);
+    scene.add(dl);
+  }
+
+  // Tiered Wooden Google Planter Islands with 4-Color Accent Trim + Lush Foliage
+  const buildPlanterIsland = (px, pz, rotY = 0) => {
+    const island = new THREE.Group();
+    const gCols = [0x4285f4, 0xea4335, 0xfbbc05, 0x34a853];
+    for (let t = 0; t < 4; t++) {
+      const w = 5.4 - t * 0.44;
+      const d = 2.4 - t * 0.22;
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(w, 0.22, d), mats.lightOak);
+      tier.position.y = 0.11 + t * 0.25;
+      tier.castShadow = true;
+      tier.receiveShadow = true;
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.04, 0.045, d + 0.04),
+        new THREE.MeshPhysicalMaterial({ color: gCols[t], roughness: 0.2, clearcoat: 0.8 })
+      );
+      trim.position.y = 0.24 + t * 0.25;
+      island.add(tier, trim);
+    }
+    const fA = new THREE.MeshStandardMaterial({ color: 0x357239, roughness: 0.72 });
+    const fB = new THREE.MeshStandardMaterial({ color: 0x4d9444, roughness: 0.7 });
+    for (let f = -1.6; f <= 1.6; f += 0.6) {
+      const bush = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(0.45 + (Math.abs(f) < 0.7 ? 0.18 : 0), 1),
+        Math.round(f * 10) % 2 === 0 ? fA : fB
+      );
+      bush.scale.set(1.15, 0.85, 1.0);
+      bush.position.set(f, 1.3, Math.sin(f * 3) * 0.18);
+      bush.castShadow = true;
+      island.add(bush);
+    }
+    island.position.set(px, 0, pz);
+    island.rotation.y = rotY;
+    scene.add(island);
+  };
+  buildPlanterIsland(-7.5, 31.5, 0.16);
+  buildPlanterIsland(7.5, 31.5, -0.16);
+
+  // Iconic Real Google Taiwan Vertical Oak Wood-Slat Meeting Pod + 4-Color "G" Logo (West Lobby)
+  const woodPod = new THREE.Group();
+  woodPod.position.set(-14.2, 0, 38.5);
+  const podBody = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.8, 6.4), mats.woodSlats);
+  podBody.position.y = 1.9;
+  podBody.castShadow = true;
+  podBody.receiveShadow = true;
+  const podCap = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.16, 6.6), mats.lightOak);
+  podCap.position.y = 3.88;
+  const podFrame = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.9, 2.55), mats.darkSteel);
+  podFrame.position.set(2.8, 1.45, 0);
+  const podDoor = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.8, 2.4), mats.curtainGlass);
+  podDoor.position.set(2.84, 1.45, 0);
+  const gLogo = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.35, 2.35),
+    new THREE.MeshStandardMaterial({ map: createGoogleGTexture(), transparent: true, roughness: 0.25 })
+  );
+  gLogo.position.set(0, 2.0, -3.24);
+  gLogo.rotation.y = Math.PI;
+  woodPod.add(podBody, podCap, podFrame, podDoor, gLogo);
+  scene.add(woodPod);
+
+  // X Coffee Bar & Deep Cobalt-Blue Collaborative Lounge (East Atrium)
+  const cafe = new THREE.Group();
+  cafe.position.set(14.5, 0, 34);
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.12, 7.6), mats.lightOak);
+  bar.position.y = 0.56;
+  const barTop = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.1, 7.9), mats.architecturalWhite);
+  barTop.position.y = 1.16;
+  const espresso = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.8, 1.4), mats.darkSteel);
+  espresso.position.set(0.1, 1.6, -1.5);
+  const coffeeSign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.2, 0.95, 4.2),
+    new THREE.MeshStandardMaterial({
+      map: createArchSignTexture({ title: '☕ X COFFEE · MICROKITCHEN', subtitle: '研究員特調拿鐵免費供應', accent: '#ebd7ad' }),
+    })
+  );
+  coffeeSign.position.set(0, 3.6, 0);
+  cafe.add(bar, barTop, espresso, coffeeSign);
+  scene.add(cafe);
+
+  interactables.push({
+    id: 'x-coffee',
+    position: new THREE.Vector3(12.2, 1.2, 34),
+    radius: 3.2,
+    prompt: '在 X Coffee 領取一杯「登月冰拿鐵」',
+    onInteract: (ctx) => ctx.showToast('☕ 已領取「雙予宙登月特調拿鐵」！研究靈感 +100%'),
+  });
+
+  // Deep Cobalt-Blue Modular Sofa Lounge (East Atrium Z: 18..25)
+  const lounge = new THREE.Group();
+  lounge.position.set(13.2, 0, 21);
+  const s1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.45, 1.05), mats.cobaltSofa);
+  s1.position.set(0, 0.25, -2.2);
+  const b1 = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.72, 0.26), mats.cobaltSofa);
+  b1.position.set(0, 0.65, -2.62);
+  const s2 = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.45, 3.6), mats.cobaltSofa);
+  s2.position.set(1.4, 0.25, -0.2);
+  const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.72, 3.6), mats.cobaltSofa);
+  b2.position.set(1.82, 0.65, -0.2);
+  [-0.8, 0.6].forEach((tz, i) => {
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.08, 24), mats.lightOak);
+    top.position.set(-0.5 + i * 0.3, 0.72, tz);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.24, 0.72, 12), mats.darkSteel);
+    leg.position.set(-0.5 + i * 0.3, 0.36, tz);
+    lounge.add(top, leg);
+  });
+  const cloud = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.2, 2.2, 0.14, 24),
+    new THREE.MeshStandardMaterial({ color: 0x74b34f, roughness: 0.85 })
+  );
+  cloud.position.set(0.2, 6.4, -0.8);
+  lounge.add(s1, b1, s2, b2, cloud);
+  scene.add(lounge);
+
+  // Holographic Earth-Moon-Mars Architectural Centerpiece (X: 0, Z: 22)
+  const orrery = new THREE.Group();
+  orrery.position.set(0, 0, 22);
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(3.8, 4.3, 0.45, 36), mats.architecturalWhite);
+  ped.position.y = 0.225;
+  const pedRing = new THREE.Mesh(new THREE.TorusGeometry(3.95, 0.09, 12, 48), mats.champagneGold);
+  pedRing.rotation.x = Math.PI / 2;
+  pedRing.position.y = 0.46;
+  const earth = new THREE.Mesh(
+    new THREE.SphereGeometry(1.55, 32, 24),
+    new THREE.MeshPhysicalMaterial({ color: 0x3596ff, emissive: 0x114a99, emissiveIntensity: 0.7, roughness: 0.2, clearcoat: 0.9 })
+  );
+  earth.position.y = 3.5;
+  const earthWire = new THREE.Mesh(
+    new THREE.SphereGeometry(1.62, 22, 16),
+    new THREE.MeshBasicMaterial({ color: 0x7be6ff, wireframe: true, transparent: true, opacity: 0.25 })
+  );
+  earthWire.position.y = 3.5;
+  const ringA = new THREE.Mesh(new THREE.TorusGeometry(2.9, 0.025, 8, 64), mats.ledCyan);
+  ringA.rotation.x = Math.PI / 2.2;
+  ringA.position.y = 3.5;
+  const moonPivot = new THREE.Group();
+  moonPivot.position.y = 3.5;
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(0.36, 18, 14), mats.architecturalWhite);
+  moon.position.set(2.9, 0.25, 0);
+  moonPivot.add(moon);
+  orrery.add(ped, pedRing, earth, earthWire, ringA, moonPivot);
+  scene.add(orrery);
+
+  animators.push((t) => {
+    earth.rotation.y = t * 0.26;
+    earthWire.rotation.y = -t * 0.14;
+    moonPivot.rotation.y = t * 0.7;
+  });
+
+  // =========================================================================
+  // 4. 360° PANORAMIC CYLINDRICAL GLASS ELEVATOR (NO STAIRS! X: 0, Z: 6)
+  // =========================================================================
+  const elevGroup = new THREE.Group();
+  elevGroup.position.set(0, 0, 6);
+  const shaft = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, WALL_H, 32, 1, true), mats.clearGlass);
+  shaft.position.y = WALL_H / 2;
+  elevGroup.add(shaft);
+
+  [-2.68, 2.68].forEach((rx) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, WALL_H, 0.22), mats.champagneGold);
+    rail.position.set(rx, WALL_H / 2, 0);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.07, WALL_H - 0.5, 0.07), mats.ledCyan);
+    led.position.set(rx * 0.94, WALL_H / 2, 0);
+    elevGroup.add(rail, led);
+  });
+  [0.06, FLOOR2_Y + 0.06, 22, WALL_H - 0.3].forEach((ry) => {
+    const r = new THREE.Mesh(new THREE.TorusGeometry(2.82, 0.12, 12, 40), mats.champagneGold);
+    r.rotation.x = Math.PI / 2;
+    r.position.y = ry;
+    elevGroup.add(r);
+  });
+
+  const elevCar = new THREE.Group();
+  const cFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.48, 2.56, 0.24, 32), mats.architecturalWhite);
+  cFloor.position.y = 0.12;
+  const cRim = new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.06, 10, 36), mats.ledCyan);
+  cRim.rotation.x = Math.PI / 2;
+  cRim.position.y = 0.26;
+  const cCeil = new THREE.Mesh(new THREE.CylinderGeometry(2.48, 2.48, 0.16, 32), mats.champagneGold);
+  cCeil.position.y = 3.2;
+  const cHalo = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.05, 10, 32), mats.ledWarm);
+  cHalo.rotation.x = Math.PI / 2;
+  cHalo.position.y = 3.1;
+  elevCar.add(cFloor, cRim, cCeil, cHalo);
+  elevGroup.add(elevCar);
+
+  const elevSignTex = createArchSignTexture({
+    title: '🛗 全景玻璃觀光電梯 · ELEVATOR',
+    subtitle: '1F 登月大廳 ⇄ 2F 研究員專屬層 (按 E 搭乘)',
+    accent: '#6ef0c8',
+  });
+  const eSign1 = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.0, 0.14), new THREE.MeshStandardMaterial({ map: elevSignTex }));
+  eSign1.position.set(0, 4.0, 2.95);
+  const eSign2 = eSign1.clone();
+  eSign2.position.set(0, FLOOR2_Y + 4.0, 2.95);
+  elevGroup.add(eSign1, eSign2);
+  scene.add(elevGroup);
+
+  animators.push((t, dt, p) => {
+    if (p.y < -50) return;
+    const isRiding = Math.hypot(p.x, p.z - 6) < 2.6;
+    const targetY = p.y >= 5.5 ? FLOOR2_Y : 0;
+    if (isRiding) {
+      elevCar.position.y = p.y;
+    } else {
+      elevCar.position.y += (targetY - elevCar.position.y) * Math.min(1, dt * 3.5);
+    }
+  });
+
+  interactables.push(
+    {
+      id: 'elevator-1f',
+      position: new THREE.Vector3(0, 1.2, 8.8),
+      radius: 3.4,
+      prompt: '搭乘全景玻璃電梯前往 2F 研究員專屬層',
+      onInteract: (ctx) => ctx.rideElevator(2),
+    },
+    {
+      id: 'elevator-2f',
+      position: new THREE.Vector3(0, FLOOR2_Y + 1.2, 8.8),
+      radius: 3.4,
+      prompt: '搭乘全景玻璃電梯返回 1F 登月大廳',
+      onInteract: (ctx) => ctx.rideElevator(1),
+    }
+  );
+
+  // =========================================================================
+  // 5. 1F THREE HIGH-TECH WINGS (Outer Space / Mars Habitat / Quantum AI)
+  // =========================================================================
+  const addWall = (w, h, d, x, y, z, mat) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    scene.add(m);
+  };
+
+  // --- 5A. VIRTUAL OUTER SPACE OBSERVATORY (1F West, X: -49..-20, Z: -10..36) ---
+  addWall(0.5, FLOOR2_Y, 18, -20, FLOOR2_Y / 2, 27, mats.darkSteel);
+  addWall(0.5, FLOOR2_Y, 18, -20, FLOOR2_Y / 2, -1, mats.darkSteel);
+  addWall(0.5, 4.6, 10, -20, FLOOR2_Y - 2.3, 13, mats.darkSteel);
+  addWall(29, FLOOR2_Y, 0.5, -34.5, FLOOR2_Y / 2, -10, mats.darkSteel);
+  addWall(29, FLOOR2_Y, 0.5, -34.5, FLOOR2_Y / 2, 36, mats.darkSteel);
+
+  const spaceSign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 1.35, 7.6),
+    new THREE.MeshStandardMaterial({
+      map: createArchSignTexture({ title: '🌌 虛擬外太空模擬室', subtitle: 'VIRTUAL OUTER SPACE OBSERVATORY', accent: '#6ec8ff', bg: '#090e1c' }),
+    })
+  );
+  spaceSign.position.set(-19.65, 7.6, 13);
+  scene.add(spaceSign);
+
+  const spaceDomeMat = new THREE.MeshBasicMaterial({ color: 0x040714, side: THREE.BackSide });
+  const spaceDome = new THREE.Mesh(new THREE.BoxGeometry(28.4, FLOOR2_Y - 0.5, 45.2), spaceDomeMat);
+  spaceDome.position.set(-34.5, FLOOR2_Y / 2, 13);
+  scene.add(spaceDome);
+
+  // 2,600 Milky Way Starfield
+  const sCount = 2600;
+  const sPos = new Float32Array(sCount * 3);
+  const sCol = new Float32Array(sCount * 3);
+  for (let i = 0; i < sCount; i++) {
+    sPos[i * 3] = -48 + Math.random() * 27;
+    sPos[i * 3 + 1] = 0.6 + Math.random() * (FLOOR2_Y - 1.4);
+    sPos[i * 3 + 2] = -9 + Math.random() * 44;
+    const c = new THREE.Color().setHSL(0.54 + Math.random() * 0.28, 0.65, 0.78 + Math.random() * 0.22);
+    sCol[i * 3] = c.r; sCol[i * 3 + 1] = c.g; sCol[i * 3 + 2] = c.b;
+  }
+  const sGeo = new THREE.BufferGeometry();
+  sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
+  sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
+  const starField = new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 0.15, vertexColors: true, transparent: true }));
+  scene.add(starField);
+
+  // Glass Starship Deck + Ringed Exoplanet
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(14, 0.16, 6), mats.curtainGlass);
+  deck.position.set(-31, 0.1, 13);
+  const deckRim = new THREE.Mesh(new THREE.BoxGeometry(14.2, 0.08, 6.2), mats.ledCyan);
+  deckRim.position.set(-31, 0.04, 13);
+  scene.add(deck, deckRim);
+
+  const planetGrp = new THREE.Group();
+  planetGrp.position.set(-39, 5.6, 13);
+  const pMat = new THREE.MeshPhysicalMaterial({ color: 0x5c85ff, emissive: 0x1e358f, emissiveIntensity: 0.9, roughness: 0.25 });
+  const pCore = new THREE.Mesh(new THREE.SphereGeometry(2.7, 32, 24), pMat);
+  const pRingMat = new THREE.MeshBasicMaterial({ color: 0x8be4ff, side: THREE.DoubleSide, transparent: true, opacity: 0.6 });
+  const pRing = new THREE.Mesh(new THREE.RingGeometry(3.5, 5.6, 48), pRingMat);
+  pRing.rotation.x = Math.PI / 2.6;
+  planetGrp.add(pCore, pRing);
+  scene.add(planetGrp);
+
+  const spaceConsole = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.15, 2.2), mats.darkSteel);
+  spaceConsole.position.set(-26, 0.58, 13);
+  const spaceConsoleTop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.07, 1.9), mats.ledCyan);
+  spaceConsoleTop.position.set(-26, 1.18, 13);
+  scene.add(spaceConsole, spaceConsoleTop);
+
+  let spaceMode = 0;
+  animators.push((t) => {
+    planetGrp.rotation.y = t * (spaceMode === 2 ? 1.5 : 0.24);
+    starField.position.z = spaceMode === 2 ? ((t * 14) % 10) - 5 : 0;
+  });
+
+  interactables.push({
+    id: 'space-sim-console',
+    position: new THREE.Vector3(-26, 1.2, 13),
+    radius: 3.4,
+    prompt: '切換外太空模擬模式（深空星雲 / 月球軌道 / 超空間躍遷）',
+    onInteract: (ctx) => {
+      spaceMode = (spaceMode + 1) % 3;
+      if (spaceMode === 0) {
+        spaceDomeMat.color.setHex(0x040714); pMat.color.setHex(0x5c85ff); pMat.emissive.setHex(0x1e358f); pRing.visible = true;
+      } else if (spaceMode === 1) {
+        spaceDomeMat.color.setHex(0x02040a); pMat.color.setHex(0xe2dcd0); pMat.emissive.setHex(0x504c42); pRing.visible = false;
+      } else {
+        spaceDomeMat.color.setHex(0x130628); pMat.color.setHex(0x120624); pMat.emissive.setHex(0xa84dff); pRing.visible = true;
+      }
+      const names = ['🌌 深空星雲模式', '🌕 月球軌道模式', '⚡ 超空間躍遷模式'];
+      ctx.showToast(`已切換模擬環境：${names[spaceMode]}`);
+    },
+  });
+
+  // --- 5B. MARS HABITAT SIMULATION CHAMBER (1F East, X: 20..49, Z: -10..36) ---
+  addWall(0.5, FLOOR2_Y, 18, 20, FLOOR2_Y / 2, 27, mats.architecturalWhite);
+  addWall(0.5, FLOOR2_Y, 18, 20, FLOOR2_Y / 2, -1, mats.architecturalWhite);
+  addWall(0.5, 4.6, 10, 20, FLOOR2_Y - 2.3, 13, mats.architecturalWhite);
+  addWall(29, FLOOR2_Y, 0.5, 34.5, FLOOR2_Y / 2, -10, mats.architecturalWhite);
+  addWall(29, FLOOR2_Y, 0.5, 34.5, FLOOR2_Y / 2, 36, mats.architecturalWhite);
+
+  const marsSign = new THREE.Mesh(
+    new THREE.BoxGeometry(0.24, 1.35, 7.6),
+    new THREE.MeshStandardMaterial({
+      map: createArchSignTexture({ title: '🔴 火星生活模擬室', subtitle: 'MARS HABITAT & HYDROPONIC BIO-DOME', accent: '#ff966b', bg: '#2b120b' }),
+    })
+  );
+  marsSign.position.set(19.65, 7.6, 13);
+  scene.add(marsSign);
+
+  const marsSky = new THREE.Mesh(
+    new THREE.BoxGeometry(28.4, FLOOR2_Y - 0.5, 45.2),
+    new THREE.MeshBasicMaterial({ color: 0x38190f, side: THREE.BackSide })
+  );
+  marsSky.position.set(34.5, FLOOR2_Y / 2, 13);
+  scene.add(marsSky);
+
+  // Vertex-displaced realistic Martian dune terrain mesh!
+  const marsGeo = new THREE.PlaneGeometry(28, 44, 28, 36);
+  marsGeo.rotateX(-Math.PI / 2);
+  const mPos = marsGeo.attributes.position;
+  for (let i = 0; i < mPos.count; i++) {
+    const x = mPos.getX(i), z = mPos.getZ(i);
+    // Keep center walkway flat, sculpt dunes along edges
+    const edgeFactor = Math.min(1, Math.hypot(x, z - 4) / 14);
+    const dune = (Math.sin(x * 0.35) * Math.cos(z * 0.25) * 0.45 + Math.sin(x * 0.8 + z * 0.6) * 0.15) * edgeFactor;
+    mPos.setY(i, Math.max(0.03, dune + 0.18));
+  }
+  marsGeo.computeVertexNormals();
+  const marsTerrain = new THREE.Mesh(marsGeo, mats.marsSoil);
+  marsTerrain.position.set(34.5, 0, 13);
+  marsTerrain.receiveShadow = true;
+  scene.add(marsTerrain);
+
+  // Geodesic Mars Bio-Dome Greenhouse (X: 35, Z: 5)
+  const bioDome = new THREE.Group();
+  bioDome.position.set(35, 0, 5);
+  const domeShell = new THREE.Mesh(new THREE.SphereGeometry(6.8, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), mats.clearGlass);
+  const domeWire = new THREE.Mesh(
+    new THREE.SphereGeometry(6.85, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+    new THREE.MeshBasicMaterial({ color: 0xf4efe6, wireframe: true, transparent: true, opacity: 0.45 })
+  );
+  const domePad = new THREE.Mesh(new THREE.CylinderGeometry(6.7, 6.7, 0.16, 28), mats.architecturalWhite);
+  domePad.position.y = 0.08;
+  bioDome.add(domeShell, domeWire, domePad);
+
+  const growLed = new THREE.MeshStandardMaterial({ color: 0xffd0ff, emissive: 0xd86bff, emissiveIntensity: 2.0 });
+  const plantMat = new THREE.MeshStandardMaterial({ color: 0x45cc65, roughness: 0.62 });
+  [-2.6, 2.6].forEach((px) => {
+    const rack = new THREE.Mesh(new THREE.BoxGeometry(1.1, 3.2, 4.6), mats.architecturalWhite);
+    rack.position.set(px, 1.65, 0);
+    bioDome.add(rack);
+    for (let t = 0; t < 3; t++) {
+      const y = 0.75 + t * 0.95;
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.08, 4.4), growLed);
+      bar.position.set(px, y + 0.35, 0);
+      bioDome.add(bar);
+      for (let p = -1.6; p <= 1.6; p += 0.8) {
+        const plant = new THREE.Mesh(new THREE.SphereGeometry(0.25, 10, 8), plantMat);
+        plant.scale.set(1.2, 0.7, 1.2);
+        plant.position.set(px + (px < 0 ? 0.52 : -0.52), y, p);
+        bioDome.add(plant);
+      }
+    }
+  });
+  scene.add(bioDome);
+
+  // 6-Wheel Mars Rover (X: 35, Z: 22)
+  const rover = new THREE.Group();
+  rover.position.set(35, 0.65, 22);
+  const rBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.85, 1.6), mats.architecturalWhite);
+  const rSolar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.08, 2.2), mats.darkSteel);
+  rSolar.position.y = 0.48;
+  const rMast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 1.4, 8), mats.champagneGold);
+  rMast.position.set(-0.7, 1.1, 0);
+  const rHead = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.32, 0.65), mats.architecturalWhite);
+  rHead.position.set(-0.7, 1.85, 0);
+  rover.add(rBody, rSolar, rMast, rHead);
+  [-0.95, 0, 0.95].forEach((wx) => {
+    [-0.95, 0.95].forEach((wz) => {
+      const w = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.25, 14), mats.darkSteel);
+      w.rotation.x = Math.PI / 2;
+      w.position.set(wx, -0.25, wz);
+      rover.add(w);
+    });
+  });
+  scene.add(rover);
+
+  const marsLight = new THREE.PointLight(0xff844b, 42, 38);
+  marsLight.position.set(34.5, 8.8, 16);
+  scene.add(marsLight);
+
+  animators.push((t) => {
+    rHead.rotation.y = Math.sin(t * 0.9) * 0.8;
+  });
+
+  let marsBoost = false;
+  interactables.push({
+    id: 'mars-biodome',
+    position: new THREE.Vector3(28, 1.2, 12),
+    radius: 3.5,
+    prompt: '檢測火星生態穹頂數據 / 切換水耕植物光譜',
+    onInteract: (ctx) => {
+      marsBoost = !marsBoost;
+      growLed.emissive.setHex(marsBoost ? 0x6ef0c8 : 0xd86bff);
+      ctx.showToast(
+        marsBoost
+          ? '🌿 火星水耕溫室：已切換「全光譜加速生長模式」· O₂ 產量 104%'
+          : '🔴 火星生態報告：氣壓 101.2 kPa · 溫度 22.4°C · 探測車電力 98%'
+      );
+    },
+  });
+
+  // --- 5C. GOOGLE QUANTUM AI CRYO-VAULT (1F North, X: -18..18, Z: -44..-12) ---
+  const qFloor = new THREE.Mesh(new THREE.PlaneGeometry(36, 32), mats.darkTechFloor);
+  qFloor.rotation.x = -Math.PI / 2;
+  qFloor.position.set(0, 0.03, -28);
+  scene.add(qFloor);
+
+  const qSign = new THREE.Mesh(
+    new THREE.BoxGeometry(10.8, 1.4, 0.28),
+    new THREE.MeshStandardMaterial({
+      map: createArchSignTexture({ title: '⚛️ GOOGLE QUANTUM AI · 量子計算核心', subtitle: 'DILUTION REFRIGERATOR ARRAY · 15 mK CRYOGENIC LAB', accent: '#f4cd6c', bg: '#0b1424' }),
+    })
+  );
+  qSign.position.set(0, 8.4, -12.2);
+  scene.add(qSign);
+
+  const qCores = [];
+  [-9.5, 0, 9.5].forEach((qx, idx) => {
+    const ch = new THREE.Group();
+    ch.position.set(qx, FLOOR2_Y - 0.4, -28);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 9.8, 28, 1, true), mats.clearGlass);
+    cyl.position.y = -5.1;
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.7, 3.0, 0.4, 28), mats.darkSteel);
+    base.position.y = -10.2;
+    const glowR = new THREE.Mesh(new THREE.TorusGeometry(2.4, 0.08, 10, 36), mats.ledCyan);
+    glowR.rotation.x = Math.PI / 2;
+    glowR.position.y = -9.95;
+    ch.add(cyl, base, glowR);
+
+    [1.8, 1.55, 1.3, 1.05, 0.78, 0.52].forEach((r, i) => {
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.14, 28), mats.quantumGold);
+      plate.position.y = -1.3 - i * 1.15;
+      ch.add(plate);
+    });
+    for (let a = 0; a < 8; a++) {
+      const ang = (a / 8) * Math.PI * 2;
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 6.8, 6), mats.copper);
+      rod.position.set(Math.cos(ang) * 0.7, -4.7, Math.sin(ang) * 0.7);
+      ch.add(rod);
+    }
+    const core = new THREE.Mesh(new THREE.OctahedronGeometry(0.45, 0), mats.ledCyan);
+    core.position.y = -8.3;
+    ch.add(core);
+    scene.add(ch);
+    qCores.push({ core, phase: idx * 1.2 });
+  });
+
+  [-15.5, 15.5].forEach((rx) => {
+    for (let rz = -38; rz <= -18; rz += 4) {
+      const rack = new THREE.Mesh(new THREE.BoxGeometry(1.8, 4.6, 2.4), mats.darkSteel);
+      rack.position.set(rx, 2.3, rz);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(1.86, 3.8, 0.14), mats.ledMint);
+      strip.position.set(rx, 2.3, rz);
+      scene.add(rack, strip);
+    }
+  });
+
+  const qLight = new THREE.PointLight(0x6ec8ff, 38, 36);
+  qLight.position.set(0, 8.2, -28);
+  scene.add(qLight);
+
+  animators.push((t) => {
+    qCores.forEach((c) => {
+      c.core.rotation.y = t * 1.4 + c.phase;
+      c.core.rotation.x = Math.sin(t + c.phase) * 0.4;
+    });
+  });
+
+  interactables.push({
+    id: 'quantum-core',
+    position: new THREE.Vector3(0, 1.2, -21),
+    radius: 3.6,
+    prompt: '執行 Google Quantum AI 量子糾纏校準',
+    onInteract: (ctx) => ctx.showToast('⚛️ Willow-X 量子處理器校準完成：1,024 Qubits 邏輯錯誤率 < 10⁻⁹！'),
+  });
+
+  // =========================================================================
+  // 6. 2F CANTILEVERED MEZZANINE GALLERY & 4 EXECUTIVE RESEARCHER SUITES (Y = 11m)
+  // =========================================================================
+  const addSlab2 = (w, d, x, z, mat = mats.terrazzo) => {
+    const s = new THREE.Mesh(new THREE.BoxGeometry(w, 0.4, d), mat);
+    s.position.set(x, FLOOR2_Y - 0.2, z);
+    s.receiveShadow = true;
+    scene.add(s);
+  };
+  addSlab2(38, 90, -31, 0);
+  addSlab2(38, 90, 31, 0);
+  addSlab2(24, 55, 0, -17.5);
+  addSlab2(24, 11, 0, 39.5);
+  // 2F Cantilevered Outdoor Viewing Balcony (South, Z: 45..52)
+  addSlab2(24, 7.5, 0, 48.75, mats.lightOak);
+
+  const addGlassRail = (w, d, x, z) => {
+    const g = new THREE.Mesh(new THREE.BoxGeometry(w, 1.15, d), mats.clearGlass);
+    g.position.set(x, FLOOR2_Y + 0.58, z);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(w + 0.04, 0.08, d + 0.04), mats.anodizedAluminum);
+    bar.position.set(x, FLOOR2_Y + 1.18, z);
+    scene.add(g, bar);
+  };
+  addGlassRail(24, 0.1, 0, 10.1);
+  addGlassRail(24, 0.1, 0, 33.9);
+  addGlassRail(0.1, 24, -11.9, 22);
+  addGlassRail(0.1, 24, 11.9, 22);
+  addGlassRail(24, 0.1, 0, 52.4);
+  addGlassRail(0.1, 7.5, -11.95, 48.75);
+  addGlassRail(0.1, 7.5, 11.95, 48.75);
+
+  const addSuiteFront = (title, subtitle, accent, x, z, rotY) => {
+    const sign = new THREE.Mesh(
+      new THREE.BoxGeometry(7.2, 1.25, 0.2),
+      new THREE.MeshStandardMaterial({ map: createArchSignTexture({ title, subtitle, accent }) })
+    );
+    sign.position.set(x, FLOOR2_Y + 4.8, z);
+    sign.rotation.y = rotY;
+    scene.add(sign);
+  };
+  const addSuiteGlass = (w, x, z, rotY) => {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(w, 5.5, 0.12), mats.clearGlass);
+    p.position.set(x, FLOOR2_Y + 2.75, z);
+    p.rotation.y = rotY;
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(w, 0.14, 0.18), mats.darkSteel);
+    frame.position.set(x, FLOOR2_Y + 5.5, z);
+    frame.rotation.y = rotY;
+    scene.add(p, frame);
+  };
+
+  // --- 6A. ✨ 雙宇宙專屬研究室 (2F NW) ---
+  addSuiteGlass(12, -16, -34, Math.PI / 2);
+  addSuiteGlass(12, -16, -14, Math.PI / 2);
+  addSuiteFront('✨ 雙宇宙專屬研究室', 'SHUANGYUZHOU · MULTIVERSE & QUANTUM AI', '#ebd7ad', -15.8, -24, Math.PI / 2);
+  const syzFloor = new THREE.Mesh(new THREE.PlaneGeometry(28, 30), mats.herringboneOak);
+  syzFloor.rotation.x = -Math.PI / 2;
+  syzFloor.position.set(-33, FLOOR2_Y + 0.02, -25);
+  scene.add(syzFloor);
+
+  const multiHolo = new THREE.Group();
+  multiHolo.position.set(-32, FLOOR2_Y + 2.6, -24);
+  const mR1 = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.05, 12, 48), mats.ledCyan);
+  const mR2 = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.05, 12, 48), mats.ledViolet);
+  const mR3 = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.05, 12, 48), mats.champagneGold);
+  multiHolo.add(mR1, mR2, mR3);
+  scene.add(multiHolo);
+  const syzDesk = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.85, 2.0), mats.architecturalWhite);
+  syzDesk.position.set(-33, FLOOR2_Y + 0.425, -36);
+  const syzBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(7.6, 3.6, 0.16),
+    new THREE.MeshStandardMaterial({
+      map: createDataWallTexture('✨ 雙予宙實驗室 · 多重宇宙波函數推演', [
+        'Ψ(雙宇宙) = α|現實 Google 園區⟩ + β|4D 超維度世界⟩',
+        'iℏ ∂Ψ/∂t = Ĥ_Moonshot Ψ + V_Entanglement',
+        '● 模型共鳴度：99.94% · 4D 躍遷通道穩定',
+      ], '#ebd7ad'),
+    })
+  );
+  syzBoard.position.set(-33, FLOOR2_Y + 3.2, -43.5);
+  scene.add(syzDesk, syzBoard);
+  animators.push((t) => {
+    mR1.rotation.x = t * 0.5; mR1.rotation.y = t * 0.35;
+    mR2.rotation.y = -t * 0.65; mR3.rotation.x = -t * 0.8;
+  });
+
+  // --- 6B. 🔭 GROK 深空天文與推理實驗室 (2F NE) ---
+  addSuiteGlass(12, 16, -34, Math.PI / 2);
+  addSuiteGlass(12, 16, -14, Math.PI / 2);
+  addSuiteFront('🔭 GROK 深空天文與推理實驗室', 'GROK · FIRST-PRINCIPLES & RADIO ASTRONOMY', '#6ef0c8', 15.8, -24, -Math.PI / 2);
+  const grokFloor = new THREE.Mesh(new THREE.PlaneGeometry(28, 30), mats.darkTechFloor);
+  grokFloor.rotation.x = -Math.PI / 2;
+  grokFloor.position.set(33, FLOOR2_Y + 0.02, -25);
+  scene.add(grokFloor);
+
+  const gTable = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.0, 0.95, 32), mats.darkSteel);
+  gTable.position.set(32, FLOOR2_Y + 0.48, -24);
+  const gTableRim = new THREE.Mesh(new THREE.TorusGeometry(3.35, 0.06, 10, 40), mats.ledMint);
+  gTableRim.rotation.x = Math.PI / 2;
+  gTableRim.position.set(32, FLOOR2_Y + 0.98, -24);
+  scene.add(gTable, gTableRim);
+
+  const galCount = 900;
+  const galPos = new Float32Array(galCount * 3);
+  for (let i = 0; i < galCount; i++) {
+    const arm = i % 3;
+    const dist = Math.pow(Math.random(), 0.7) * 2.9;
+    const ang = dist * 2.4 + (arm * Math.PI * 2) / 3 + (Math.random() - 0.5) * 0.45;
+    galPos[i * 3] = Math.cos(ang) * dist;
+    galPos[i * 3 + 1] = (Math.random() - 0.5) * 0.35;
+    galPos[i * 3 + 2] = Math.sin(ang) * dist;
+  }
+  const galGeo = new THREE.BufferGeometry();
+  galGeo.setAttribute('position', new THREE.BufferAttribute(galPos, 3));
+  const galaxyPts = new THREE.Points(galGeo, new THREE.PointsMaterial({ color: 0x6ef0c8, size: 0.08 }));
+  galaxyPts.position.set(32, FLOOR2_Y + 2.1, -24);
+  scene.add(galaxyPts);
+  const grokBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(7.6, 3.6, 0.16),
+    new THREE.MeshStandardMaterial({
+      map: createDataWallTexture('🔭 GROK · 第一性原理與深空射電遙測', [
+        '● 射電望遠鏡鎖定：半人馬座 α 星系脈衝訊號',
+        '● 推理原則：剝離假設 → 回到物理定律 → 重新建構',
+        '● 4D 超立方體觀測：W 軸投影誤差 < 0.001%',
+      ], '#6ef0c8'),
+    })
+  );
+  grokBoard.position.set(33, FLOOR2_Y + 3.2, -43.5);
+  scene.add(grokBoard);
+  animators.push((t) => { galaxyPts.rotation.y = t * 0.35; });
+
+  // --- 6C. 🧬 JULIAN VANCE 戰略與系統研究室 (2F SW) ---
+  addSuiteGlass(12, -16, 14, Math.PI / 2);
+  addSuiteGlass(12, -16, 34, Math.PI / 2);
+  addSuiteFront('🧬 JULIAN VANCE 戰略與系統研究室', 'JULIAN VANCE · MOONSHOT ARCHITECTURE', '#6ec8ff', -15.8, 24, Math.PI / 2);
+  const vanceFloor = new THREE.Mesh(new THREE.PlaneGeometry(28, 30), mats.herringboneOak);
+  vanceFloor.rotation.x = -Math.PI / 2;
+  vanceFloor.position.set(-33, FLOOR2_Y + 0.02, 25);
+  scene.add(vanceFloor);
+
+  const sandTable = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.9, 4.4), mats.darkSteel);
+  sandTable.position.set(-32, FLOOR2_Y + 0.45, 24);
+  const sandGlow = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.08, 4.0), mats.ledCyan);
+  sandGlow.position.set(-32, FLOOR2_Y + 0.94, 24);
+  scene.add(sandTable, sandGlow);
+  [[-1.8, -0.7, 1.2, 0.9, 1.0], [0, 0, 1.8, 1.3, 1.4], [1.9, 0.6, 1.1, 0.8, 1.1]].forEach(([bx, bz, bw, bh, bd]) => {
+    const mb = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), mats.ledCyan);
+    mb.position.set(-32 + bx, FLOOR2_Y + 1.0 + bh / 2, 24 + bz);
+    scene.add(mb);
+  });
+  const vanceBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(7.6, 3.6, 0.16),
+    new THREE.MeshStandardMaterial({
+      map: createDataWallTexture('🧬 JULIAN VANCE · GOOGLE X 登月架構圖', [
+        '● PHASE 1：Google 寫實總部 32m 挑高結構完工',
+        '● PHASE 2：3D → 4D 超維度世界躍遷門上線',
+        '● PHASE 3：特邀尼古拉·特斯拉無線供電試驗 [A級]',
+      ], '#6ec8ff'),
+    })
+  );
+  vanceBoard.position.set(-33, FLOOR2_Y + 3.2, 43.2);
+  vanceBoard.rotation.y = Math.PI;
+  scene.add(vanceBoard);
+
+  // --- 6D. ⚡ 尼古拉·特斯拉特邀客座工坊 (2F SE) ---
+  addSuiteGlass(12, 16, 14, Math.PI / 2);
+  addSuiteGlass(12, 16, 34, Math.PI / 2);
+  addSuiteFront('⚡ 尼古拉·特斯拉特邀客座工坊', 'NIKOLA TESLA · HIGH-VOLTAGE & WIRELESS ENERGY', '#c8a2ff', 15.8, 24, -Math.PI / 2);
+  const teslaFloor = new THREE.Mesh(new THREE.PlaneGeometry(28, 30), mats.darkTechFloor);
+  teslaFloor.rotation.x = -Math.PI / 2;
+  teslaFloor.position.set(33, FLOOR2_Y + 0.02, 25);
+  scene.add(teslaFloor);
+
+  const coil = new THREE.Group();
+  coil.position.set(33, FLOOR2_Y, 24);
+  const cBase = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 3.0, 0.7, 28), mats.darkSteel);
+  cBase.position.y = 0.35;
+  const cPri = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.14, 12, 36), mats.copper);
+  cPri.rotation.x = Math.PI / 2;
+  cPri.position.y = 1.1;
+  const cSec = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.72, 4.2, 28), mats.copper);
+  cSec.position.y = 2.8;
+  const cTop = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.42, 16, 36), mats.brass);
+  cTop.rotation.x = Math.PI / 2;
+  cTop.position.y = 5.1;
+  const cGlass = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 3.5, 7.2, 28, 1, true), mats.clearGlass);
+  cGlass.position.y = 3.6;
+  coil.add(cBase, cPri, cSec, cTop, cGlass);
+
+  const arcMat = new THREE.LineBasicMaterial({ color: 0xc294ff });
+  const arcs = [];
+  for (let i = 0; i < 6; i++) {
+    const pts = Array.from({ length: 11 }, () => new THREE.Vector3());
+    const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), arcMat);
+    coil.add(line);
+    arcs.push(line);
+  }
+  const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff5d6, emissive: 0xffd978, emissiveIntensity: 0.4 });
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.18, 1.5, 10), mats.brass);
+    stand.position.set(Math.cos(ang) * 5.2, 0.75, Math.sin(ang) * 5.2);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 12), bulbMat);
+    bulb.position.set(Math.cos(ang) * 5.2, 1.68, Math.sin(ang) * 5.2);
+    coil.add(stand, bulb);
+  }
+  const teslaLight = new THREE.PointLight(0xa46eff, 26, 26);
+  teslaLight.position.set(0, 5.4, 0);
+  coil.add(teslaLight);
+  scene.add(coil);
+
+  const teslaBoard = new THREE.Mesh(
+    new THREE.BoxGeometry(7.6, 3.6, 0.16),
+    new THREE.MeshStandardMaterial({
+      map: createDataWallTexture('⚡ NIKOLA TESLA · 交流電與無線輸電手稿', [
+        '「如果你想了解宇宙的秘密，請從能量、頻率與振動思考。」',
+        '● 共振頻率：142.8 kHz · 無線輸電效率：96.4%',
+        '● 靠近線圈按 E 可啟動「隔空點亮 8 盞無線燈泡示範」',
+      ], '#c8a2ff'),
+    })
+  );
+  teslaBoard.position.set(33, FLOOR2_Y + 3.2, 43.2);
+  teslaBoard.rotation.y = Math.PI;
+  scene.add(teslaBoard);
+
+  let teslaOverdrive = false;
+  animators.push((t) => {
+    const rad = teslaOverdrive ? 3.2 : 2.3;
+    const jit = teslaOverdrive ? 0.42 : 0.22;
+    arcs.forEach((line, idx) => {
+      const pa = line.geometry.attributes.position;
+      const a0 = t * (teslaOverdrive ? 4.5 : 1.8) + (idx * Math.PI * 2) / arcs.length;
+      const sx = Math.cos(a0) * 1.4, sz = Math.sin(a0) * 1.4;
+      const ex = Math.cos(a0 + Math.sin(t * 7 + idx) * 0.4) * rad;
+      const ez = Math.sin(a0 + Math.cos(t * 7 + idx) * 0.4) * rad;
+      const ey = 5.1 + (Math.sin(t * 11 + idx) - 0.3) * (teslaOverdrive ? 1.8 : 1.0);
+      for (let s = 0; s <= 10; s++) {
+        const u = s / 10;
+        const j = s > 0 && s < 10 ? jit : 0;
+        pa.setXYZ(s, sx + (ex - sx) * u + (Math.random() - 0.5) * j, 5.1 + (ey - 5.1) * u + (Math.random() - 0.5) * j, sz + (ez - sz) * u + (Math.random() - 0.5) * j);
+      }
+      pa.needsUpdate = true;
+    });
+    teslaLight.intensity = (teslaOverdrive ? 56 : 26) + Math.sin(t * 24) * 6;
+    bulbMat.emissiveIntensity = teslaOverdrive ? 2.8 : 0.4;
+  });
+
+  interactables.push({
+    id: 'tesla-coil-demo',
+    position: new THREE.Vector3(26.5, FLOOR2_Y + 1.2, 24),
+    radius: 3.6,
+    prompt: '啟動／關閉「特斯拉高壓無線輸電示範」',
+    onInteract: (ctx) => {
+      teslaOverdrive = !teslaOverdrive;
+      ctx.showToast(
+        teslaOverdrive
+          ? '⚡ 高壓無線輸電啟動！8 盞無線燈泡已隔空點亮！'
+          : '⚡ 特斯拉線圈已切換回低功率待機模式。'
+      );
+    },
+  });
+
+  return { animators, interactables };
+}
