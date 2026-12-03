@@ -201,6 +201,22 @@ export function buildWorld4D(scene, mats) {
   grid.position.y = 0.03;
   realm.add(grid);
 
+  // Delicate shimmering crystalline 4D facets on the Cathedral Tesseract
+  const facetMat = new THREE.MeshPhysicalMaterial({
+    color: 0x52d8ff,
+    emissive: 0x1a4888,
+    emissiveIntensity: 0.45,
+    transparent: true,
+    opacity: 0.14,
+    roughness: 0.05,
+    metalness: 0.2,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+  const crystalCore = new THREE.Mesh(new THREE.IcosahedronGeometry(3.4, 0), facetMat);
+  crystalCore.position.set(0, 9.5, 0);
+  realm.add(crystalCore);
+
   const cathedral = createTesseract({ scale: 18, edgeColor: 0x52f2ff, nodeColor: 0xffd27a, nodeRadius: 0.4 });
   cathedral.group.position.set(0, 12, 0);
   const inner = createTesseract({ scale: 7.5, edgeColor: 0xffc86b, nodeColor: 0x6ef0c8, nodeRadius: 0.22 });
@@ -288,6 +304,9 @@ export function buildWorld4D(scene, mats) {
     miniTess.update(t, 0, 0.9);
 
     if (p.y < -50) {
+      crystalCore.rotation.x = t * 0.35 + W * 0.6;
+      crystalCore.rotation.y = t * 0.48 - W * 0.5;
+      crystalCore.scale.setScalar(1.0 + Math.sin(W * 1.4) * 0.25);
       cathedral.update(t, W, 0.75);
       inner.update(-t * 0.8, -W, 1.1);
       cell16.update(t, W);

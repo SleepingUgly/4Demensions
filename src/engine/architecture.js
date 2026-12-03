@@ -260,6 +260,100 @@ export function buildGoogleXCampus(scene, mats) {
     scene.add(dl);
   }
 
+  // Real Google X Concierge Reception Desk right inside the entrance (X: 0, Z: 37.5)
+  const reception = new THREE.Group();
+  reception.position.set(0, 0, 38.2);
+  const recBase = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.05, 1.35), mats.architecturalWhite);
+  recBase.position.y = 0.525;
+  recBase.castShadow = true;
+  recBase.receiveShadow = true;
+  const recTop = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.08, 1.55), mats.lightOak);
+  recTop.position.y = 1.09;
+  const recGold = new THREE.Mesh(new THREE.BoxGeometry(5.64, 0.07, 1.38), mats.champagneGold);
+  recGold.position.y = 0.14;
+  // Twin sleek ultra-thin workstation monitors on the reception desk
+  [-1.2, 1.2].forEach((mx) => {
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.25, 0.18), mats.anodizedAluminum);
+    stand.position.set(mx, 1.25, -0.1);
+    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.56, 0.04), mats.darkSteel);
+    screen.position.set(mx, 1.52, -0.1);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.48), mats.ledCyan);
+    glow.position.set(mx, 1.52, -0.13);
+    glow.rotation.y = Math.PI;
+    reception.add(stand, screen, glow);
+  });
+  reception.add(recBase, recTop, recGold);
+  scene.add(reception);
+
+  // Architectural Potted Indoor Fiddle-Leaf Trees grounding the lobby & 2F suites
+  const addArchPlant = (px, py, pz, scale = 1.0) => {
+    const p = new THREE.Group();
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.45 * scale, 0.36 * scale, 0.65 * scale, 18), mats.concrete);
+    pot.position.y = 0.325 * scale;
+    pot.castShadow = true;
+    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05 * scale, 0.08 * scale, 1.6 * scale, 8), mats.walnut);
+    stem.position.y = 1.15 * scale;
+    const leafMat = new THREE.MeshStandardMaterial({ color: 0x3b6e3b, roughness: 0.68 });
+    p.add(pot, stem);
+    [
+      [0, 1.95, 0, 0.55],
+      [0.35, 1.65, 0.25, 0.38],
+      [-0.32, 1.72, -0.22, 0.4],
+      [0.12, 2.25, -0.18, 0.34],
+    ].forEach(([lx, ly, lz, r]) => {
+      const l = new THREE.Mesh(new THREE.DodecahedronGeometry(r * scale, 1), leafMat);
+      l.position.set(lx * scale, ly * scale, lz * scale);
+      l.castShadow = true;
+      p.add(l);
+    });
+    p.position.set(px, py, pz);
+    scene.add(p);
+  };
+  addArchPlant(-10.8, 0, 41.5, 1.15);
+  addArchPlant(10.8, 0, 41.5, 1.15);
+  addArchPlant(-10.8, 0, 14.5, 1.25);
+  addArchPlant(10.8, 0, 14.5, 1.25);
+
+  // Helper to furnish each 2F Executive Researcher Suite with realistic monitors, ergonomic chair, warm desk lamp & plant
+  const addExecutiveWorkstation = (wx, wz, facingNorth = true, accentMat = mats.ledCyan) => {
+    const g = new THREE.Group();
+    const dir = facingNorth ? -1 : 1;
+    // Sleek Ultrawide Curved Monitor
+    const mStand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.2), mats.anodizedAluminum);
+    mStand.position.set(0, 1.0, dir * 0.35);
+    const mBody = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.72, 0.06), mats.darkSteel);
+    mBody.position.set(0, 1.4, dir * 0.35);
+    const mGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.64), accentMat);
+    mGlow.position.set(0, 1.4, dir * 0.31);
+    if (!facingNorth) mGlow.rotation.y = Math.PI;
+    // Sleek Ergonomic Executive Chair
+    const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.36, 0.45, 12), mats.anodizedAluminum);
+    cBase.position.set(0, 0.225, -dir * 1.15);
+    const cSeat = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.1, 0.64), mats.darkSteel);
+    cSeat.position.set(0, 0.48, -dir * 1.15);
+    const cBack = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.85, 0.1), mats.darkSteel);
+    cBack.position.set(0, 0.92, -dir * 1.44);
+    // Warm Brass Architectural Desk Lamp
+    const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.05, 14), mats.brass);
+    lampBase.position.set(2.1, 0.88, 0);
+    const lampArm = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.62, 8), mats.brass);
+    lampArm.position.set(2.1, 1.2, 0);
+    const lampHead = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.16, 16), mats.ledWarm);
+    lampHead.position.set(2.0, 1.52, 0);
+    g.add(mStand, mBody, mGlow, cBase, cSeat, cBack, lampBase, lampArm, lampHead);
+    g.position.set(wx, FLOOR2_Y, wz);
+    scene.add(g);
+  };
+  addExecutiveWorkstation(-33, -36, true, mats.ledCyan);  // 雙宇宙
+  addExecutiveWorkstation(33, -36, true, mats.ledMint);   // Grok
+  addExecutiveWorkstation(-33, 36, false, mats.ledCyan);  // Julian Vance
+  addExecutiveWorkstation(33, 36, false, mats.ledViolet); // Nikola Tesla
+  // Grounded indoor plants in each 2F suite
+  addArchPlant(-45.5, FLOOR2_Y, -39, 1.1);
+  addArchPlant(45.5, FLOOR2_Y, -39, 1.1);
+  addArchPlant(-45.5, FLOOR2_Y, 39, 1.1);
+  addArchPlant(45.5, FLOOR2_Y, 39, 1.1);
+
   // Tiered Wooden Google Planter Islands with 4-Color Accent Trim + Lush Foliage
   const buildPlanterIsland = (px, pz, rotY = 0) => {
     const island = new THREE.Group();
