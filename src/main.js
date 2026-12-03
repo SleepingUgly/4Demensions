@@ -1,10 +1,6 @@
 import * as THREE from 'three';
 import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 import { createArchitecturalMaterials } from './engine/materials.js';
 import { buildGoogleXCampus } from './engine/architecture.js';
@@ -13,56 +9,45 @@ import { createPlayerAvatar, buildNPCs } from './engine/characters.js';
 import { PlayerController } from './engine/controller.js';
 import { HUDManager } from './engine/hud.js';
 
-// 1. Photorealistic WebGL Renderer + ACES Filmic Tone Mapping
+// 1. Razor-Sharp, Crisp WebGL Renderer (Zero Fog Haze, Zero Washed-Out Bloom!)
 const container = document.getElementById('canvas-container');
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.96;
+renderer.toneMappingExposure = 0.9;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 container.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0xd5e2ef, 0.0028);
+// Zero fog in 3D campus so every architectural edge & material stays crystal-clear!
+scene.fog = null;
 
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
 
-// 2. Physically-Based Atmospheric Sky Shader (Rayleigh + Mie Scattering!)
+// 2. Crystal-Clear California Blue Sky (Low turbidity & Mie so it's never hazy!)
 const sky = new Sky();
 sky.scale.setScalar(500);
 scene.add(sky);
 const skyUniforms = sky.material.uniforms;
-skyUniforms['turbidity'].value = 4.2;
-skyUniforms['rayleigh'].value = 1.65;
-skyUniforms['mieCoefficient'].value = 0.004;
-skyUniforms['mieDirectionalG'].value = 0.82;
-const sunVec = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(62), THREE.MathUtils.degToRad(38));
+skyUniforms['turbidity'].value = 1.6;
+skyUniforms['rayleigh'].value = 1.15;
+skyUniforms['mieCoefficient'].value = 0.001;
+skyUniforms['mieDirectionalG'].value = 0.78;
+const sunVec = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.degToRad(58), THREE.MathUtils.degToRad(36));
 skyUniforms['sunPosition'].value.copy(sunVec);
 
-// 3. PMREM Architectural Environment Map for Real Clearcoat, Glass & Brushed Metal Reflections
+// 3. Subtle PMREM Architectural Environment Map for Clean Specular Highlights
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
 pmrem.dispose();
 
-// 4. Cinematic Post-Processing Pipeline (RenderPass + Subtle UnrealBloomPass + OutputPass)
-const composer = new EffectComposer(renderer);
-composer.addPass(new RenderPass(scene, camera));
-const bloomPass = new UnrealBloomPass(
-  new THREE.Vector2(window.innerWidth, window.innerHeight),
-  0.34, // Subtle architectural bloom strength
-  0.45, // Smooth bloom radius
-  0.88  // High threshold so only LEDs, sunlight glints, Tesla arcs & 4D Tesseract glow!
-);
-composer.addPass(bloomPass);
-composer.addPass(new OutputPass());
-
-// 5. Realistic Architectural Lighting
-const hemiLight = new THREE.HemisphereLight(0xf2f7ff, 0xbcaea0, 0.88);
+// 4. Crisp High-Contrast Architectural Lighting (Clear Shadows, Zero Washout)
+const hemiLight = new THREE.HemisphereLight(0xeef5ff, 0x9e9284, 0.72);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.65);
+const sunLight = new THREE.DirectionalLight(0xfff6e8, 1.85);
 sunLight.position.copy(sunVec).multiplyScalar(95);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
@@ -76,7 +61,7 @@ sunLight.shadow.camera.top = d;
 sunLight.shadow.camera.bottom = -d;
 scene.add(sunLight);
 
-const atriumFill = new THREE.PointLight(0xfff0d4, 34, 65);
+const atriumFill = new THREE.PointLight(0xfff3de, 18, 60);
 atriumFill.position.set(0, 22, 22);
 scene.add(atriumFill);
 
@@ -154,37 +139,27 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Dynamic Zone Lighting & Bloom Adaptation
-const targetFog = new THREE.Color(0xd5e2ef);
+// Dynamic Crisp Zone Lighting (Zero Fog!)
 function updateZoneAtmosphere(pos, dt) {
-  let hemiT = 0.88, sunT = 1.65, bloomT = 0.32;
+  let hemiT = 0.72, sunT = 1.85;
   if (pos.y < -50) {
-    hemiT = 0.28; sunT = 0.14; bloomT = 0.62;
-    targetFog.setHex(0x050816);
+    hemiT = 0.25; sunT = 0.12;
   } else if (pos.y < 8 && pos.x < -20 && pos.z > -10 && pos.z < 36) {
-    hemiT = 0.2; sunT = 0.12; bloomT = 0.55;
-    targetFog.setHex(0x040714);
+    hemiT = 0.18; sunT = 0.1;
   } else if (pos.y < 8 && pos.x > 20 && pos.z > -10 && pos.z < 36) {
-    hemiT = 0.5; sunT = 0.4; bloomT = 0.38;
-    targetFog.setHex(0x451e10);
+    hemiT = 0.45; sunT = 0.35;
   } else if (pos.y < 8 && pos.z < -12) {
-    hemiT = 0.65; sunT = 0.5; bloomT = 0.45;
-    targetFog.setHex(0x112036);
-  } else {
-    targetFog.setHex(0xd5e2ef);
+    hemiT = 0.58; sunT = 0.45;
   }
   const k = Math.min(1, dt * 3.5);
   hemiLight.intensity += (hemiT - hemiLight.intensity) * k;
   sunLight.intensity += (sunT - sunLight.intensity) * k;
-  bloomPass.strength += (bloomT - bloomPass.strength) * k;
-  scene.fog.color.lerp(targetFog, k);
 }
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
-  composer.setSize(window.innerWidth, window.innerHeight);
 });
 
 const clock = new THREE.Clock();
@@ -224,7 +199,7 @@ function animate() {
   hud.update(p, controller.yaw);
   updateZoneAtmosphere(p, dt);
 
-  composer.render();
+  renderer.render(scene, camera);
 }
 
 animate();

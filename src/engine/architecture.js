@@ -65,29 +65,11 @@ export function buildGoogleXCampus(scene, mats) {
   // =========================================================================
   // 2. SOARING 32m–40m CURVED BLUE-GLASS GOOGLE PAVILION SHELL & VAULTED ROOF
   // =========================================================================
-  // 1F Polished Grey Terrazzo Slab
+  // 1F Seamless Warm Ivory Microcement Architectural Floor (One clean continuous surface!)
   const floor1 = new THREE.Mesh(new THREE.BoxGeometry(100, 0.4, 90), mats.terrazzo);
   floor1.position.set(0, -0.2, 0);
   floor1.receiveShadow = true;
   scene.add(floor1);
-
-  // Real Google Lobby: Glossy Clearcoat Diagonal Herringbone Warm Oak Parquet Inset!
-  const lobbyParquet = new THREE.Mesh(new THREE.PlaneGeometry(34, 34), mats.herringboneOak);
-  lobbyParquet.rotation.x = -Math.PI / 2;
-  lobbyParquet.position.set(0, 0.015, 27.5);
-  lobbyParquet.receiveShadow = true;
-  scene.add(lobbyParquet);
-
-  // Brass inlay borders around herringbone parquet
-  [
-    [34.2, 0.03, 0.14, 0, 10.5],
-    [0.14, 0.03, 34.2, -17, 27.5],
-    [0.14, 0.03, 34.2, 17, 27.5],
-  ].forEach(([w, h, d, x, z]) => {
-    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mats.champagneGold);
-    b.position.set(x, 0.02, z);
-    scene.add(b);
-  });
 
   // Blue-Grey Reflective Curtain-Wall Facade with Anodized Aluminum Mullions & Brise-Soleil Louvers
   const buildCurtainWall = (w, h, x, y, z, rotY = 0) => {
