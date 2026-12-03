@@ -42,9 +42,9 @@ export function buildFloor2(scene, mats) {
   interactables.push({
     id: 'elevator-2f',
     position: new THREE.Vector3(0, Y2 + 1.2, 8.8),
-    radius: 3.0,
-    prompt: '搭乘玻璃觀光電梯返回 1F 登月大廳',
-    onInteract: (ctx) => ctx.teleportTo(0, 0.1, 10, '1F · 中央挑高登月大廳'),
+    radius: 3.4,
+    prompt: '搭乘全景觀光電梯返回 1F 登月大廳',
+    onInteract: (ctx) => ctx.rideElevator(1),
   });
 
   // =========================================================================

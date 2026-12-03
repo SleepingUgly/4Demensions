@@ -370,52 +370,93 @@ export function buildFloor1(scene, mats) {
   });
 
   // =========================================================================
-  // 4. GRAND STAIRCASE & GLASS ELEVATOR TO 2F (Center-North Atrium)
+  // 4. FUTURISTIC PANORAMIC GLASS ELEVATOR (Center-North Atrium, X: 0, Z: 6)
   // =========================================================================
-  // Walkable ramp-staircase on West & East sides of atrium leading from Y=0 (Z=14) up to Y=10 (Z=-6)
-  const buildStairs = (xCenter) => {
-    const steps = 28;
-    const startZ = 14;
-    const endZ = -6;
-    const stepD = (startZ - endZ) / steps;
-    const stepH = 10 / steps;
-    for (let i = 0; i < steps; i++) {
-      const tread = new THREE.Mesh(new THREE.BoxGeometry(3.4, stepH, stepD + 0.06), mats.lightOak);
-      tread.position.set(xCenter, stepH * (i + 0.5), startZ - stepD * (i + 0.5));
-      tread.receiveShadow = true;
-      scene.add(tread);
-    }
-    // Glass balustrades
-    const railLen = Math.hypot(startZ - endZ, 10);
-    const angle = Math.atan2(10, startZ - endZ);
-    [-1.75, 1.75].forEach((offset) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.2, railLen), mats.glass);
-      rail.position.set(xCenter + offset, 5.6, (startZ + endZ) / 2);
-      rail.rotation.x = angle;
-      scene.add(rail);
-      const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, railLen), mats.champagneGold);
-      topBar.position.set(xCenter + offset, 6.2, (startZ + endZ) / 2);
-      topBar.rotation.x = angle;
-      scene.add(topBar);
-    });
-  };
-  buildStairs(-14.5);
-  buildStairs(14.5);
+  const elevGroup = new THREE.Group();
+  elevGroup.position.set(0, 0, 6);
 
-  // Glass Panoramic Elevator at (0, Y, 6)
-  const elevShaft = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 20, 20, 1, true), mats.glass);
-  elevShaft.position.set(0, 10, 6);
-  scene.add(elevShaft);
-  const elevCar = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.05, 0.25, 20), mats.champagneGold);
-  elevCar.position.set(0, 0.2, 6);
-  scene.add(elevCar);
+  // Cylindrical panoramic glass shaft spanning 1F -> 2F -> Roof
+  const elevShaft = new THREE.Mesh(
+    new THREE.CylinderGeometry(2.8, 2.8, 20, 28, 1, true),
+    mats.glass
+  );
+  elevShaft.position.y = 10;
+  elevGroup.add(elevShaft);
+
+  // Vertical champagne-gold guide rails & glowing cyan light strips
+  [-2.65, 2.65].forEach((rx) => {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.18, 20, 0.22), mats.champagneGold);
+    rail.position.set(rx, 10, 0);
+    const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.08, 19.6, 0.08), mats.glowCyan);
+    glowStrip.position.set(rx * 0.94, 10, 0);
+    elevGroup.add(rail, glowStrip);
+  });
+
+  // Floor rings at 1F (y=0.05), 2F (y=10.05), and Top (y=19.8)
+  [0.06, 10.06, 19.8].forEach((ry) => {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(2.82, 0.12, 12, 36), mats.champagneGold);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = ry;
+    elevGroup.add(ring);
+  });
+
+  // Animated Moving Elevator Capsule
+  const elevCar = new THREE.Group();
+  elevCar.position.y = 0;
+  const carFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.55, 0.26, 28), mats.ivorySmooth);
+  carFloor.position.y = 0.13;
+  const carRim = new THREE.Mesh(new THREE.TorusGeometry(2.48, 0.07, 10, 32), mats.glowCyan);
+  carRim.rotation.x = Math.PI / 2;
+  carRim.position.y = 0.27;
+  const carCeiling = new THREE.Mesh(new THREE.CylinderGeometry(2.45, 2.45, 0.18, 28), mats.champagneGold);
+  carCeiling.position.y = 3.2;
+  const carHalo = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.06, 10, 32), mats.glowWarm);
+  carHalo.rotation.x = Math.PI / 2;
+  carHalo.position.y = 3.08;
+  elevCar.add(carFloor, carRim, carCeiling, carHalo);
+  elevGroup.add(elevCar);
+
+  // Clear 1F & 2F Elevator Signage
+  const elevSignTex = createSignTexture({
+    width: 640,
+    height: 160,
+    bg: '#141b2b',
+    borderColor: '#6ef0c8',
+    title: '🛗 全景觀光電梯 · ELEVATOR',
+    subtitle: '1F 登月大廳 ⇄ 2F 研究員專屬層 (按 E 搭乘)',
+    titleColor: '#f5efe6',
+    subtitleColor: '#6ef0c8',
+    fontSize: 36,
+    subFontSize: 22,
+  });
+  const elevSign1F = new THREE.Mesh(
+    new THREE.BoxGeometry(4.2, 1.0, 0.16),
+    new THREE.MeshStandardMaterial({ map: elevSignTex })
+  );
+  elevSign1F.position.set(0, 3.9, 2.9);
+  const elevSign2F = elevSign1F.clone();
+  elevSign2F.position.set(0, 13.9, 2.9);
+  elevGroup.add(elevSign1F, elevSign2F);
+
+  scene.add(elevGroup);
+
+  // Keep elevator car synchronized smoothly with player when riding, or track player floor
+  animators.push((t, dt, playerPos) => {
+    const targetY = playerPos.y >= 5 ? 10 : 0;
+    const isRiding = Math.hypot(playerPos.x, playerPos.z - 6) < 2.6;
+    if (isRiding) {
+      elevCar.position.y = playerPos.y;
+    } else {
+      elevCar.position.y += (targetY - elevCar.position.y) * Math.min(1, dt * 3.5);
+    }
+  });
 
   interactables.push({
     id: 'elevator-1f',
     position: new THREE.Vector3(0, 1.2, 8.8),
-    radius: 3.0,
-    prompt: '搭乘玻璃觀光電梯前往 2F 研究員專屬層',
-    onInteract: (ctx) => ctx.teleportTo(0, 10.1, 10, '2F · 中庭空中走廊與研究員層'),
+    radius: 3.4,
+    prompt: '搭乘全景觀光電梯前往 2F 研究員專屬層',
+    onInteract: (ctx) => ctx.rideElevator(2),
   });
 
   // =========================================================================

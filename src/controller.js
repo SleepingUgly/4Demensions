@@ -19,6 +19,7 @@ export class PlayerController {
     this.isDragging = false;
     this.lastMouseX = 0;
     this.lastMouseY = 0;
+    this.elevatorRide = null;
 
     this._bindEvents();
   }
@@ -67,34 +68,61 @@ export class PlayerController {
   }
 
   teleportTo(x, y, z, yaw = Math.PI) {
+    this.elevatorRide = null;
     this.position.set(x, y, z);
     this.velocityY = 0;
     this.isGrounded = true;
     this.yaw = yaw;
   }
 
-  // Computes ground height based on 1F, 2F slabs, cantilevered balcony, and walkable grand stairs!
-  _getFloorHeight(x, z, currentY) {
-    // Check grand staircases on West (X: -16.2..-12.8) and East (X: 12.8..16.2), Z: -6..14
-    const onStairX = (x >= -16.4 && x <= -12.6) || (x >= 12.6 && x <= 16.4);
-    if (onStairX && z >= -6.5 && z <= 14.5) {
-      const u = THREE.MathUtils.clamp((14 - z) / 20, 0, 1);
-      return u * 10;
-    }
+  startElevatorRide(targetFloor, onArrive) {
+    const startY = this.position.y >= 5 ? 10 : 0;
+    const endY = targetFloor === 2 ? 10 : 0;
+    this.position.set(0, startY, 6);
+    this.yaw = 0; // Face South so you enjoy the full panoramic view of the Atrium & Orrery!
+    this.velocityY = 0;
+    this.elevatorRide = {
+      startY,
+      endY,
+      elapsed: 0,
+      duration: 1.85,
+      onArrive,
+    };
+  }
 
-    // If currently on 2F (Y >= 7.5), check if over solid 2F slab or balcony
+  // Computes ground height based on 1F, 2F slabs & cantilevered balcony (elevator-only vertical travel)
+  _getFloorHeight(x, z, currentY) {
     if (currentY >= 7.5) {
       const inAtriumHole = Math.abs(x) < 11.7 && z > 10.3 && z < 33.7;
       if (!inAtriumHole) {
         return 10;
       }
     }
-
     return 0;
   }
 
   update(dt, elapsed, paused = false) {
     let moveSpeed = 0;
+
+    // Smooth animated elevator ride!
+    if (this.elevatorRide) {
+      this.elevatorRide.elapsed += dt;
+      const u = Math.min(1, this.elevatorRide.elapsed / this.elevatorRide.duration);
+      // Smoothstep easing
+      const ease = u * u * (3 - 2 * u);
+      this.position.set(0, this.elevatorRide.startY + (this.elevatorRide.endY - this.elevatorRide.startY) * ease, 6);
+      this.avatar.root.position.copy(this.position);
+      this.avatar.animate(elapsed, 0);
+
+      if (u >= 1) {
+        const doneCb = this.elevatorRide.onArrive;
+        this.position.set(0, this.elevatorRide.endY, 9.2);
+        this.elevatorRide = null;
+        if (doneCb) doneCb();
+      }
+      this._updateCamera(dt);
+      return;
+    }
 
     if (!paused) {
       const forward = new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
@@ -158,8 +186,10 @@ export class PlayerController {
 
     this.avatar.root.position.copy(this.position);
     this.avatar.animate(elapsed, moveSpeed);
+    this._updateCamera(dt);
+  }
 
-    // Camera positioning
+  _updateCamera(dt) {
     if (this.firstPerson) {
       this.camera.position.set(this.position.x, this.position.y + 1.68, this.position.z);
       const lookX = this.position.x + Math.sin(this.yaw) * Math.cos(this.pitch);

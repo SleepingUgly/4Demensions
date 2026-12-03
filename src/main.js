@@ -74,6 +74,12 @@ const interactionContext = {
     controller.teleportTo(x, y, z, Math.PI);
     hud.showToast(`🚀 已抵達：${label}`);
   },
+  rideElevator: (targetFloor) => {
+    hud.showToast(targetFloor === 2 ? '🛗 全景觀光電梯上升中 → 前往 2F 研究員層...' : '🛗 全景觀光電梯下降中 → 返回 1F 登月大廳...');
+    controller.startElevatorRide(targetFloor, () => {
+      hud.showToast(targetFloor === 2 ? '✨ 已抵達 2F 研究員專屬層！' : '🏛️ 已抵達 1F 中央挑高登月大廳！');
+    });
+  },
 };
 
 let activeInteractable = null;
