@@ -33,23 +33,51 @@ export function buildGoogleXCampus(scene, mats) {
   panoCylinder.position.set(0, 12, 0);
   scene.add(panoCylinder);
 
-  // Photorealistic 1F Google Lobby Architectural Feature Wall Photo (Limestone + Oak Slats + Glass Lounges!)
-  const lobbyWallTex = texLoader.load('./lobby-wall-1f.jpg');
-  lobbyWallTex.colorSpace = THREE.SRGBColorSpace;
-  lobbyWallTex.anisotropy = 16;
+  const loadPhotoTex = (path, repeatX = 1) => {
+    const tex = texLoader.load(path);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 16;
+    if (repeatX > 1) {
+      tex.wrapS = THREE.MirroredRepeatWrapping;
+      tex.repeat.set(repeatX, 1);
+    }
+    return tex;
+  };
+
+  // Photorealistic 1F & 2F Interior Architectural Photo Materials
   const lobbyWallPhotoMat = new THREE.MeshStandardMaterial({
-    map: lobbyWallTex,
+    map: loadPhotoTex('./lobby-wall-1f.jpg'),
     roughness: 0.42,
     metalness: 0.04,
   });
+  const spaceWallPhotoMat = new THREE.MeshBasicMaterial({
+    map: loadPhotoTex('./space-dome-1f.jpg', 2),
+    side: THREE.BackSide,
+  });
+  const marsWallPhotoMat = new THREE.MeshBasicMaterial({
+    map: loadPhotoTex('./mars-vista-1f.jpg', 2),
+    side: THREE.BackSide,
+  });
+  const quantumWallPhotoMat = new THREE.MeshStandardMaterial({
+    map: loadPhotoTex('./quantum-lab-1f.jpg'),
+    roughness: 0.32,
+    metalness: 0.15,
+  });
+  const teslaWallPhotoMat = new THREE.MeshStandardMaterial({
+    map: loadPhotoTex('./tesla-lab-2f.jpg'),
+    roughness: 0.38,
+    metalness: 0.12,
+  });
+  const grokWallPhotoMat = new THREE.MeshStandardMaterial({
+    map: loadPhotoTex('./space-dome-1f.jpg'),
+    roughness: 0.3,
+    metalness: 0.1,
+  });
 
   // Mount crisp photorealistic architectural elevation panels on 1F West & East Atrium walls
-  // Flanking the West Outer-Space doorway (Z: 18..36 and Z: -10..8) & East Mars doorway
   [
-    // West Atrium walls facing East (+X)
     { x: -19.68, z: 27, rotY: Math.PI / 2 },
     { x: -19.68, z: -1, rotY: Math.PI / 2 },
-    // East Atrium walls facing West (-X)
     { x: 19.68, z: 27, rotY: -Math.PI / 2 },
     { x: 19.68, z: -1, rotY: -Math.PI / 2 },
   ].forEach(({ x, z, rotY }) => {
@@ -58,6 +86,34 @@ export function buildGoogleXCampus(scene, mats) {
     panel.rotation.y = rotY;
     scene.add(panel);
   });
+
+  // 1F Quantum AI Core Photorealistic Cleanroom Back & Flanking Feature Walls
+  const qBackPhoto = new THREE.Mesh(new THREE.PlaneGeometry(34, FLOOR2_Y), quantumWallPhotoMat);
+  qBackPhoto.position.set(0, FLOOR2_Y / 2, -44.2);
+  scene.add(qBackPhoto);
+  [-17.8, 17.8].forEach((qx) => {
+    const qSide = new THREE.Mesh(new THREE.PlaneGeometry(30, FLOOR2_Y), quantumWallPhotoMat);
+    qSide.position.set(qx, FLOOR2_Y / 2, -28);
+    qSide.rotation.y = qx < 0 ? Math.PI / 2 : -Math.PI / 2;
+    scene.add(qSide);
+  });
+
+  // 2F ALL FOUR RESEARCHER SUITES — Photorealistic Architectural Feature Divider Walls!
+  // (Placed along Z = -8 and Z = +8 dividing NW/SW and NE/SE suites while keeping outer panoramic glass completely open!)
+  const addSuitePhotoWall = (x, z, w, h, mat, rotY) => {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
+    m.position.set(x, FLOOR2_Y + h / 2, z);
+    m.rotation.y = rotY;
+    scene.add(m);
+  };
+  // 雙宇宙 Suite (2F NW): Luxury limestone + oak slats + glass lounge feature wall
+  addSuitePhotoWall(-33, -8.2, 30, 8.8, lobbyWallPhotoMat, Math.PI);
+  // Julian Vance Suite (2F SW): Matching architectural executive feature wall
+  addSuitePhotoWall(-33, 8.2, 30, 8.8, lobbyWallPhotoMat, 0);
+  // Grok Suite (2F NE): Deep space observatory + Quantum AI panoramic feature wall
+  addSuitePhotoWall(33, -8.2, 30, 8.8, grokWallPhotoMat, Math.PI);
+  // Nikola Tesla Guest Workshop (2F SE): Retro-futuristic walnut + brass coil feature wall
+  addSuitePhotoWall(33, 8.2, 30, 8.8, teslaWallPhotoMat, 0);
 
   // Subtle sunlit stone ground apron immediately outside the glass curtain walls
   const stonePlaza = new THREE.Mesh(
@@ -758,7 +814,7 @@ export function buildGoogleXCampus(scene, mats) {
   spaceSign.position.set(-19.65, 7.6, 13);
   scene.add(spaceSign);
 
-  const spaceDomeMat = new THREE.MeshBasicMaterial({ color: 0x040714, side: THREE.BackSide });
+  const spaceDomeMat = spaceWallPhotoMat;
   const spaceDome = new THREE.Mesh(new THREE.BoxGeometry(28.4, FLOOR2_Y - 0.5, 45.2), spaceDomeMat);
   spaceDome.position.set(-34.5, FLOOR2_Y / 2, 13);
   scene.add(spaceDome);
@@ -817,11 +873,11 @@ export function buildGoogleXCampus(scene, mats) {
     onInteract: (ctx) => {
       spaceMode = (spaceMode + 1) % 3;
       if (spaceMode === 0) {
-        spaceDomeMat.color.setHex(0x040714); pMat.color.setHex(0x5c85ff); pMat.emissive.setHex(0x1e358f); pRing.visible = true;
+        spaceDomeMat.color.setHex(0xffffff); pMat.color.setHex(0x5c85ff); pMat.emissive.setHex(0x1e358f); pRing.visible = true;
       } else if (spaceMode === 1) {
-        spaceDomeMat.color.setHex(0x02040a); pMat.color.setHex(0xe2dcd0); pMat.emissive.setHex(0x504c42); pRing.visible = false;
+        spaceDomeMat.color.setHex(0x9aa8bf); pMat.color.setHex(0xe2dcd0); pMat.emissive.setHex(0x504c42); pRing.visible = false;
       } else {
-        spaceDomeMat.color.setHex(0x130628); pMat.color.setHex(0x120624); pMat.emissive.setHex(0xa84dff); pRing.visible = true;
+        spaceDomeMat.color.setHex(0xd39bff); pMat.color.setHex(0x120624); pMat.emissive.setHex(0xa84dff); pRing.visible = true;
       }
       const names = ['🌌 深空星雲模式', '🌕 月球軌道模式', '⚡ 超空間躍遷模式'];
       ctx.showToast(`已切換模擬環境：${names[spaceMode]}`);
@@ -846,7 +902,7 @@ export function buildGoogleXCampus(scene, mats) {
 
   const marsSky = new THREE.Mesh(
     new THREE.BoxGeometry(28.4, FLOOR2_Y - 0.5, 45.2),
-    new THREE.MeshBasicMaterial({ color: 0x38190f, side: THREE.BackSide })
+    marsWallPhotoMat
   );
   marsSky.position.set(34.5, FLOOR2_Y / 2, 13);
   scene.add(marsSky);
