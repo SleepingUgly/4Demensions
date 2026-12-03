@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Google X · 雙予宙登月研究總部 (Moonshot HQ Interior)</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Header Bar -->
+  <header class="hud-header glass-panel">
+    <div class="brand">
+      <div class="brand-gx" aria-label="Google X Logo">
+        <svg class="google-g-svg" viewBox="0 0 24 24" width="22" height="22">
+          <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+          <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+        </svg>
+        <span class="brand-gx-sep">×</span>
+        <span class="brand-gx-x">X</span>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title">
+          <span class="g-blue">G</span><span class="g-red">o</span><span class="g-yellow">o</span><span class="g-blue">g</span><span class="g-green">l</span><span class="g-red">e</span>
+          <span class="g-gold">X</span> · 雙予宙登月研究總部
+        </div>
+        <div class="brand-sub" id="current-zone-label">1F · 中央挑高登月大廳</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button id="btn-toggle-view" class="hud-btn" title="切換第三人稱 / 第一人稱 (V)">
+        👁️ 視角：<span id="view-mode-text">第三人稱</span>
+      </button>
+      <button id="btn-toggle-sidebar" class="hud-btn" title="收合/展開部門導覽">
+        🧭 部門傳送
+      </button>
+      <button id="btn-bridge" class="hud-btn accent" title="AI Studio 室外園區銜接">
+        🚪 室外對接
+      </button>
+    </div>
+  </header>
+
+  <!-- Left Fast-Travel Department Sidebar -->
+  <aside id="dept-sidebar" class="dept-sidebar glass-panel">
+    <div class="sidebar-header">
+      <span>園區部門導覽</span>
+      <div class="floor-tabs">
+        <button class="floor-tab active" data-floor="all">全部</button>
+        <button class="floor-tab" data-floor="1">1F</button>
+        <button class="floor-tab" data-floor="2">2F</button>
+      </div>
+    </div>
+    <div id="dept-list" class="dept-list"></div>
+  </aside>
+
+  <!-- Top-Right Mini-Map -->
+  <div class="minimap-container glass-panel">
+    <div class="minimap-header">
+      <span>即時平面圖</span>
+      <span id="minimap-floor-badge" class="floor-badge">1F</span>
+    </div>
+    <canvas id="minimap-canvas" width="210" height="190"></canvas>
+  </div>
+
+  <!-- Bottom Center Interaction Prompt -->
+  <div id="interact-prompt" class="interact-prompt glass-panel hidden">
+    <span class="key-badge">E</span>
+    <span id="interact-text">與物件互動</span>
+  </div>
+
+  <!-- Simulation / Room Action Controls (contextual) -->
+  <div id="sim-controls" class="sim-controls glass-panel hidden">
+    <div class="sim-title" id="sim-title">模擬控制面板</div>
+    <div class="sim-buttons" id="sim-buttons"></div>
+  </div>
+
+  <!-- NPC Dialogue Modal -->
+  <div id="dialogue-box" class="dialogue-box glass-panel hidden">
+    <div class="dialogue-avatar" id="dialogue-avatar">✨</div>
+    <div class="dialogue-content">
+      <div class="dialogue-header">
+        <span class="dialogue-name" id="dialogue-name">研究員</span>
+        <span class="dialogue-role" id="dialogue-role">Google X Researcher</span>
+      </div>
+      <p class="dialogue-text" id="dialogue-text"></p>
+      <div class="dialogue-footer">
+        <span class="dialogue-hint">點擊「下一句」或按 E 繼續</span>
+        <div class="dialogue-btns">
+          <button id="btn-dialogue-next" class="hud-btn accent">下一句</button>
+          <button id="btn-dialogue-close" class="hud-btn">結束對話</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden"></div>
+
+  <!-- Bottom-Left Controls Hint -->
+  <div class="controls-hint glass-panel">
+    <span><kbd>WASD</kbd> 移動</span>
+    <span><kbd>Shift</kbd> 奔跑</span>
+    <span><kbd>Space</kbd> 跳躍</span>
+    <span><kbd>滑鼠拖曳</kbd> 旋轉視角</span>
+    <span><kbd>V</kbd> 切換視角</span>
+    <span><kbd>E</kbd> 互動</span>
+  </div>
+
+  <!-- AI Studio Bridge Modal -->
+  <div id="bridge-modal" class="modal-overlay hidden">
+    <div class="modal-card glass-panel">
+      <div class="modal-header">
+        <h2>🚪 AI Studio 室外園區銜接介面</h2>
+        <button id="btn-close-bridge" class="close-btn">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>這裡是 <strong>Google X · 雙予宙登月總部</strong> 的獨立 3D 內部系統。當你在 Google AI Studio 的室外園區讓角色走到總部大門時，可以直接透過以下方式無縫切入這裡：</p>
+        <div class="code-block">
+          <code>// 方式一：在 AI Studio 中以 iframe 或新視窗開啟此內部頁面<br/>
+window.open("http://localhost:5175/?from=aistudio&amp;spawn=entrance", "_self");<br/><br/>
+// 方式二：透過 postMessage 雙向同步角色進出<br/>
+window.parent.postMessage({ type: "GOOGLE_X_EXIT_TO_OUTDOOR" }, "*");</code>
+        </div>
+        <p class="modal-note">點選下方按鈕可模擬「走出大門返回室外園區」，或直接繼續在總部內探索。</p>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-return-outdoor" class="hud-btn accent">發送返回室外訊號</button>
+        <button id="btn-stay-inside" class="hud-btn">繼續留在總部</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
