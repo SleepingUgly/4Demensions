@@ -121,7 +121,110 @@ const interactionContext = {
     controller.teleportTo(-9, 0, 22, -Math.PI / 2);
     hud.showToast('🏛️ 已返回 3D Google X 登月總部！');
   },
+  openVirtualScreen: (tab = 'telemetry') => openVirtualScreen(tab),
 };
+
+// =========================================================================
+// GIANT INTERACTIVE VIRTUAL SCREEN & 3D MONITOR CLICK RAYCASTER
+// =========================================================================
+const vModalEl = document.getElementById('virtual-terminal-modal');
+const vClockEl = document.getElementById('vscreen-clock');
+const vMemoInput = document.getElementById('vmemo-input');
+const vMemoListEl = document.getElementById('vmemo-custom-list');
+const MEMO_KEY = 'gx_moonshot_memos_v1';
+
+function switchVirtualTab(tabName) {
+  document.querySelectorAll('.vscreen-tab').forEach((b) => {
+    b.classList.toggle('active', b.dataset.vtab === tabName);
+  });
+  document.querySelectorAll('.vscreen-pane').forEach((p) => {
+    p.classList.toggle('hidden', p.id !== `vtab-${tabName}`);
+  });
+}
+
+function renderCustomMemos() {
+  if (!vMemoListEl) return;
+  let notes = [];
+  try { notes = JSON.parse(localStorage.getItem(MEMO_KEY) || '[]'); } catch (_) {}
+  vMemoListEl.innerHTML = '';
+  notes.forEach((text, idx) => {
+    const row = document.createElement('div');
+    row.className = 'vmemo-note';
+    row.innerHTML = `<span>📌 ${text}</span><button class="vmemo-del" title="刪除">✕</button>`;
+    row.querySelector('.vmemo-del').addEventListener('click', () => {
+      notes.splice(idx, 1);
+      localStorage.setItem(MEMO_KEY, JSON.stringify(notes));
+      renderCustomMemos();
+    });
+    vMemoListEl.appendChild(row);
+  });
+}
+
+function openVirtualScreen(defaultTab = 'telemetry') {
+  if (!vModalEl) return;
+  switchVirtualTab(defaultTab);
+  renderCustomMemos();
+  vModalEl.classList.remove('hidden');
+}
+
+function closeVirtualScreen() {
+  vModalEl?.classList.add('hidden');
+}
+
+document.getElementById('btn-close-vscreen')?.addEventListener('click', closeVirtualScreen);
+document.querySelectorAll('.vscreen-tab').forEach((btn) => {
+  btn.addEventListener('click', () => switchVirtualTab(btn.dataset.vtab));
+});
+document.getElementById('btn-vmemo-add')?.addEventListener('click', () => {
+  const val = vMemoInput?.value.trim();
+  if (!val) return;
+  let notes = [];
+  try { notes = JSON.parse(localStorage.getItem(MEMO_KEY) || '[]'); } catch (_) {}
+  notes.unshift(val);
+  localStorage.setItem(MEMO_KEY, JSON.stringify(notes));
+  vMemoInput.value = '';
+  renderCustomMemos();
+  hud.showToast('📌 已將重要事項儲存到總部全息大螢幕！');
+});
+document.getElementById('vact-enter-4d')?.addEventListener('click', () => { closeVirtualScreen(); interactionContext.enter4DWorld(); });
+document.getElementById('vact-open-fp')?.addEventListener('click', () => { closeVirtualScreen(); floorplanEditor.togglePanel(); });
+document.getElementById('vact-earth')?.addEventListener('click', () => {
+  window.open('https://earth.google.com/web/search/taiwan/@23.48007685,96.87809599,-30209.96056268a,60120549.73766327d,35y,0.00006398h,0t,0r/data=CiwiJgokCb1anhxn-jHAEWSoJoaEtkvAGWaVwlHRMl9AIX4_SvxVumTAQgIIAToDCgEwQgIIAA?hl=zh-TW&authuser=0', '_blank', 'noopener,noreferrer');
+});
+document.getElementById('vact-bridge')?.addEventListener('click', () => { closeVirtualScreen(); hud.openBridgeModal(); });
+document.getElementById('vact-tesla')?.addEventListener('click', () => { closeVirtualScreen(); controller.teleportTo(22, 11, 24, Math.PI / 2); });
+document.getElementById('vact-quantum')?.addEventListener('click', () => { closeVirtualScreen(); controller.teleportTo(0, 0, -16, Math.PI); });
+
+// Update virtual screen live clock every second
+setInterval(() => {
+  if (vClockEl) vClockEl.textContent = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+}, 1000);
+
+// 3D Raycaster: Clicking directly on ANY 3D computer monitor pops open the Giant Virtual Command Screen!
+const raycaster = new THREE.Raycaster();
+const pointerNDC = new THREE.Vector2();
+let downPos = { x: 0, y: 0 };
+
+renderer.domElement.addEventListener('mousedown', (e) => {
+  downPos = { x: e.clientX, y: e.clientY };
+});
+renderer.domElement.addEventListener('mouseup', (e) => {
+  if (Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y) > 6) return; // Ignore camera drags
+  const rect = renderer.domElement.getBoundingClientRect();
+  pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+  pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointerNDC, camera);
+  const hits = raycaster.intersectObjects(campus.clickableScreens || [], false);
+  if (hits.length > 0 && hits[0].distance < 22) {
+    const tab = hits[0].object.userData?.defaultTab || 'telemetry';
+    window.onObjectInteract('reception-terminal', {
+      id: 'reception-terminal',
+      prompt: '開啟 Google X 全息主控大螢幕',
+      position: hits[0].point,
+      onInteract: () => openVirtualScreen(tab),
+    });
+  }
+});
 
 // 4D W-Axis HUD Controls
 const simControlsEl = document.getElementById('sim-controls');
@@ -197,6 +300,7 @@ window.addEventListener('keydown', (e) => {
   } else if (e.code === 'Escape') {
     hud.closeDialogue();
     hud.closeBridgeModal();
+    closeVirtualScreen();
   }
 });
 

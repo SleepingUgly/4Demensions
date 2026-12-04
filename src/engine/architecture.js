@@ -9,6 +9,9 @@ import {
   createMoonTexture,
   createTPURackTexture,
   createMiniHoloTelemetryTexture,
+  createLinenPillowTexture,
+  createReceptionMarbleTexture,
+  createMonitorDashboardTexture,
 } from './materials.js';
 
 export const FLOOR2_Y = 11;
@@ -17,6 +20,7 @@ const WALL_H = 32;
 export function buildGoogleXCampus(scene, mats) {
   const animators = [];
   const interactables = [];
+  const clickableScreens = [];
 
   // =========================================================================
   // 1. PHOTOREALISTIC 360° SILICON VALLEY GOOGLE CAMPUS WINDOW PANORAMA BACKDROP
@@ -341,30 +345,70 @@ export function buildGoogleXCampus(scene, mats) {
     scene.add(dl);
   }
 
-  // Real Google X Concierge Reception Desk right inside the entrance (X: 0, Z: 37.5)
+  // Real Google X Concierge Reception Desk right inside the entrance (Fluted Travertine Marble + Giant Clickable Live Monitors!)
   const reception = new THREE.Group();
   reception.position.set(0, 0, 38.2);
-  const recBase = new THREE.Mesh(new THREE.BoxGeometry(5.6, 1.05, 1.35), mats.architecturalWhite);
-  recBase.position.y = 0.525;
+  const recMarbleMat = new THREE.MeshStandardMaterial({
+    map: createReceptionMarbleTexture(),
+    roughness: 0.3,
+    metalness: 0.08,
+  });
+  const recBase = new THREE.Mesh(new THREE.BoxGeometry(6.2, 1.08, 1.45), recMarbleMat);
+  recBase.position.y = 0.54;
   recBase.castShadow = true;
   recBase.receiveShadow = true;
-  const recTop = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.08, 1.55), mats.lightOak);
-  recTop.position.y = 1.09;
-  const recGold = new THREE.Mesh(new THREE.BoxGeometry(5.64, 0.07, 1.38), mats.champagneGold);
-  recGold.position.y = 0.14;
-  // Twin sleek ultra-thin workstation monitors on the reception desk
-  [-1.2, 1.2].forEach((mx) => {
-    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.25, 0.18), mats.anodizedAluminum);
-    stand.position.set(mx, 1.25, -0.1);
-    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.56, 0.04), mats.darkSteel);
-    screen.position.set(mx, 1.52, -0.1);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.88, 0.48), mats.ledCyan);
-    glow.position.set(mx, 1.52, -0.13);
-    glow.rotation.y = Math.PI;
-    reception.add(stand, screen, glow);
+  const recTop = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.09, 1.65), mats.lightOak);
+  recTop.position.y = 1.12;
+  recTop.castShadow = true;
+  const recGold = new THREE.Mesh(new THREE.BoxGeometry(6.26, 0.08, 1.48), mats.champagneGold);
+  recGold.position.y = 0.1;
+
+  // Twin LARGE Ultrawide Live OLED Monitors (1.85m x 1.04m) with Real Live Dashboards + Direct 3D Click!
+  const leftScreenTex = createMonitorDashboardTexture('left');
+  const rightScreenTex = createMonitorDashboardTexture('right');
+  [
+    { mx: -1.45, tex: leftScreenTex, tab: 'telemetry' },
+    { mx: 1.45, tex: rightScreenTex, tab: 'missions' },
+  ].forEach(({ mx, tex, tab }) => {
+    const standFoot = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.04, 0.28), mats.anodizedAluminum);
+    standFoot.position.set(mx, 1.18, -0.05);
+    const standNeck = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.12), mats.anodizedAluminum);
+    standNeck.position.set(mx, 1.36, -0.05);
+
+    // Sleek dark-aluminum monitor chassis
+    const body = new THREE.Mesh(new THREE.BoxGeometry(1.92, 1.1, 0.06), mats.darkSteel);
+    body.position.set(mx, 1.88, -0.05);
+    body.castShadow = true;
+
+    // Live crisp OLED display on BOTH sides so it's readable from entrance & lobby!
+    const screenMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      emissive: 0x102238,
+      emissiveIntensity: 0.55,
+      roughness: 0.15,
+    });
+    const frontDisp = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.02), screenMat);
+    frontDisp.position.set(mx, 1.88, -0.085);
+    frontDisp.rotation.y = Math.PI;
+    frontDisp.userData = { virtualScreen: true, defaultTab: tab };
+
+    const backDisp = new THREE.Mesh(new THREE.PlaneGeometry(1.84, 1.02), screenMat);
+    backDisp.position.set(mx, 1.88, -0.015);
+    backDisp.userData = { virtualScreen: true, defaultTab: tab };
+
+    clickableScreens.push(frontDisp, backDisp);
+    reception.add(standFoot, standNeck, body, frontDisp, backDisp);
   });
   reception.add(recBase, recTop, recGold);
   scene.add(reception);
+
+  interactables.push({
+    id: 'reception-terminal',
+    position: new THREE.Vector3(0, 1.6, 37.2),
+    radius: 4.0,
+    prompt: '開啟「Google X 全息指揮大螢幕」（或直接滑鼠點擊電腦螢幕）',
+    onInteract: (ctx) => ctx.openVirtualScreen('telemetry'),
+  });
 
   // Helper: Build a smooth rounded-rectangle architectural tier (beveled stadium profile)
   const createRoundedTierGeo = (w, d, h, radius = 0.55) => {
@@ -470,14 +514,24 @@ export function buildGoogleXCampus(scene, mats) {
   const addExecutiveWorkstation = (wx, wz, facingNorth = true, accentMat = mats.ledCyan) => {
     const g = new THREE.Group();
     const dir = facingNorth ? -1 : 1;
-    // Sleek Ultrawide Curved Monitor
-    const mStand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.2), mats.anodizedAluminum);
+    // Sleek Large Ultrawide Curved Monitor (Clickable!)
+    const mStand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.2), mats.anodizedAluminum);
     mStand.position.set(0, 1.0, dir * 0.35);
-    const mBody = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.72, 0.06), mats.darkSteel);
-    mBody.position.set(0, 1.4, dir * 0.35);
-    const mGlow = new THREE.Mesh(new THREE.PlaneGeometry(1.76, 0.64), accentMat);
-    mGlow.position.set(0, 1.4, dir * 0.31);
+    const mBody = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.92, 0.06), mats.darkSteel);
+    mBody.position.set(0, 1.5, dir * 0.35);
+    const mGlow = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.05, 0.84),
+      new THREE.MeshStandardMaterial({
+        map: facingNorth ? leftScreenTex : rightScreenTex,
+        emissive: 0x102238,
+        emissiveIntensity: 0.5,
+        roughness: 0.18,
+      })
+    );
+    mGlow.position.set(0, 1.5, dir * 0.31);
     if (!facingNorth) mGlow.rotation.y = Math.PI;
+    mGlow.userData = { virtualScreen: true, defaultTab: facingNorth ? 'telemetry' : 'missions' };
+    clickableScreens.push(mGlow);
     // Sleek Ergonomic Executive Chair
     const cBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.36, 0.45, 12), mats.anodizedAluminum);
     cBase.position.set(0, 0.225, -dir * 1.15);
@@ -695,34 +749,61 @@ export function buildGoogleXCampus(scene, mats) {
   const armFront = makePlushCushion(1.48, 0.62, 0.42, mats.cobaltSofa);
   armFront.position.set(2.05, 0.34, 2.35);
 
-  // Soft throw pillows (warm cream, sage green, baby blue & champagne gold!)
-  const pillowColors = [0xf5efe6, 0x9ec4a8, 0x9fd0f5, 0xe8d4a6, 0xf5efe6];
+  // Realistic Square Woven-Linen Throw Pillows tilted naturally against the backrest (NO egg shapes!)
+  const pillowColors = ['#f5efe6', '#a8c7b0', '#a9d3f5', '#ead7ad', '#f5efe6'];
   [
-    [-1.4, 0.92, -2.75, 0.25],
-    [0.2, 0.92, -2.75, -0.15],
-    [1.75, 0.92, -2.65, 0.35],
-    [2.28, 0.92, -0.8, -0.22],
-    [2.28, 0.92, 0.9, 0.2],
-  ].forEach(([px, py, pz, ry], i) => {
-    const pil = new THREE.Mesh(
-      new THREE.SphereGeometry(0.32, 16, 12),
-      new THREE.MeshStandardMaterial({ color: pillowColors[i], roughness: 0.9 })
-    );
-    pil.scale.set(1.15, 0.95, 0.48);
-    pil.position.set(px, py, pz);
+    [-1.4, 0.92, -2.72, 0.22, -0.25],
+    [0.2, 0.92, -2.72, -0.14, -0.22],
+    [1.75, 0.92, -2.62, 0.45, -0.24],
+    [2.26, 0.92, -0.8, -Math.PI / 2 + 0.18, -0.25],
+    [2.26, 0.92, 0.9, -Math.PI / 2 - 0.16, -0.22],
+  ].forEach(([px, py, pz, ry, rx], i) => {
+    const pilMat = new THREE.MeshStandardMaterial({
+      map: createLinenPillowTexture(pillowColors[i]),
+      roughness: 0.92,
+    });
+    const pilGeo = createRoundedTierGeo(0.56, 0.2, 0.52, 0.14);
+    const pil = new THREE.Mesh(pilGeo, pilMat);
+    pil.position.set(px, py - 0.18, pz);
+    pil.rotation.order = 'YXZ';
     pil.rotation.y = ry;
+    pil.rotation.x = rx;
     pil.castShadow = true;
     lounge.add(pil);
   });
 
-  // Round light-oak collaborative cafe tables
-  [-0.9, 0.7].forEach((tz, i) => {
-    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.08, 28), mats.lightOak);
-    top.position.set(-0.6 + i * 0.35, 0.72, tz);
+  // Two Cleanly Spaced Designer Round Oak-and-Brass Cafe Tables (no overlap!) + Coffee Mugs & Open Laptop!
+  [
+    { tx: -1.15, tz: -0.95, r: 0.88 },
+    { tx: 0.35, tz: 0.85, r: 0.82 },
+  ].forEach(({ tx, tz, r }, i) => {
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.08, 32), mats.lightOak);
+    top.position.set(tx, 0.72, tz);
     top.castShadow = true;
-    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.28, 0.72, 14), mats.darkSteel);
-    leg.position.set(-0.6 + i * 0.35, 0.36, tz);
-    lounge.add(top, leg);
+    top.receiveShadow = true;
+    const brassRim = new THREE.Mesh(new THREE.TorusGeometry(r, 0.022, 10, 36), mats.champagneGold);
+    brassRim.rotation.x = Math.PI / 2;
+    brassRim.position.set(tx, 0.72, tz);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.34, 0.72, 18), mats.darkSteel);
+    leg.position.set(tx, 0.36, tz);
+    leg.castShadow = true;
+    lounge.add(top, brassRim, leg);
+
+    // Realistic ceramic coffee mug on each table
+    const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.055, 0.14, 14), mats.architecturalWhite);
+    mug.position.set(tx + 0.28, 0.83, tz - 0.15);
+    lounge.add(mug);
+
+    // Sleek open silver laptop on the first cafe table
+    if (i === 0) {
+      const lapBase = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.02, 0.32), mats.anodizedAluminum);
+      lapBase.position.set(tx - 0.15, 0.77, tz + 0.1);
+      lapBase.rotation.y = 0.35;
+      const lapScreen = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.3, 0.02), mats.darkSteel);
+      lapScreen.position.set(tx - 0.2, 0.91, tz - 0.04);
+      lapScreen.rotation.set(-0.22, 0.35, 0);
+      lounge.add(lapBase, lapScreen);
+    }
   });
   const cloud = new THREE.Mesh(
     new THREE.CylinderGeometry(2.4, 2.4, 0.14, 28),
@@ -1499,5 +1580,5 @@ export function buildGoogleXCampus(scene, mats) {
     },
   });
 
-  return { animators, interactables };
+  return { animators, interactables, clickableScreens };
 }

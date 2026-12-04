@@ -229,6 +229,90 @@
     <span><kbd>M</kbd> 音樂暫停</span>
   </div>
 
+  <!-- Giant Interactive Virtual Holographic Command Screen (Opens when clicking any 3D computer monitor!) -->
+  <div id="virtual-terminal-modal" class="modal-overlay hidden">
+    <div class="vscreen-card glass-panel">
+      <div class="vscreen-header">
+        <div class="vscreen-brand">
+          <span class="vscreen-dot"></span>
+          <span>GOOGLE X · 雙予宙登月總部 全息主控大螢幕</span>
+        </div>
+        <div class="vscreen-clock" id="vscreen-clock">--:--:--</div>
+        <button id="btn-close-vscreen" class="close-btn" title="關閉虛擬大螢幕 (ESC)">✕</button>
+      </div>
+
+      <div class="vscreen-tabs">
+        <button class="vscreen-tab active" data-vtab="telemetry">📡 總部即時狀態</button>
+        <button class="vscreen-tab" data-vtab="missions">🧠 重要事項 & 備忘錄</button>
+        <button class="vscreen-tab" data-vtab="actions">⚡ 快速指揮控制台</button>
+      </div>
+
+      <!-- Tab 1: Live Telemetry -->
+      <div class="vscreen-pane" id="vtab-telemetry">
+        <div class="vscreen-grid">
+          <div class="vstat-card">
+            <div class="vstat-label">⚛️ Google Quantum AI</div>
+            <div class="vstat-val cyan">15.0 mK</div>
+            <div class="vstat-sub">Willow-X 1,024 Qubits · 10 組 TPU v6 機櫃滿載同步</div>
+          </div>
+          <div class="vstat-card">
+            <div class="vstat-label">🌀 4D 超維度世界 (Tesseract)</div>
+            <div class="vstat-val violet">W-AXIS 穩定</div>
+            <div class="vstat-sub">1F 左側維度躍遷門已開啟 · 12 顆四維超球體切片運作中</div>
+          </div>
+          <div class="vstat-card">
+            <div class="vstat-label">🔴 火星生活模擬室</div>
+            <div class="vstat-val mars">O₂ 21.0%</div>
+            <div class="vstat-sub">氣壓 101.2 kPa · 水耕生態穹頂閉環驗證 94%</div>
+          </div>
+          <div class="vstat-card">
+            <div class="vstat-label">⚡ 尼古拉·特斯拉客座工坊</div>
+            <div class="vstat-val mint">142.8 kHz</div>
+            <div class="vstat-sub">雙層銅製特斯拉線圈待機中 · 無線輸電效率 96.4%</div>
+          </div>
+        </div>
+        <div class="vscreen-roster">
+          <div class="vroster-title">👩‍🔬 目前值班研究員名單</div>
+          <div class="vroster-items">
+            <span>✨ <strong>雙宇宙</strong>（2F 西北 · 多重宇宙干涉儀）</span>
+            <span>🔭 <strong>Grok</strong>（2F 東北 · 深空射電遙測）</span>
+            <span>🧬 <strong>Julian Vance</strong>（2F 西南 · 登月園區架構）</span>
+            <span>⚡ <strong>尼古拉·特斯拉</strong>（2F 東南 · 無線能量示範）</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Priority Missions & Custom Memo -->
+      <div class="vscreen-pane hidden" id="vtab-missions">
+        <div class="vmission-list" id="vmission-list">
+          <div class="vmission-item done">✅ 32m 挑高寫實 Google 總部 ＋ 矽谷陽光全景窗完成</div>
+          <div class="vmission-item done">✅ 4D 超維度世界誕生（支援 Q/R 沿第 4 維度 W 軸移動）</div>
+          <div class="vmission-item done">✅ 2D 平面圖轉 3D 空間編輯器（自動碰撞 ＋ JSON 匯出）</div>
+          <div class="vmission-item done">✅ 真實 Google Earth 衛星雲圖全息地球儀上線</div>
+          <div class="vmission-item active">🔥 <strong>重點目標</strong>：與 Google AI Studio 室外園區「靈魂護照」正式雙向串接，保持 3D 角色記憶與靈魂 100% 一致</div>
+          <div class="vmission-item active">🌅 <strong>下一階段靈感</strong>：加入日落／星空夜景切換、研究員日常巡館與沙發坐下模式</div>
+        </div>
+        <div class="vmemo-box">
+          <input id="vmemo-input" type="text" placeholder="在這裡記下你的重要靈感或待辦事項，按新增即可永久保存..." />
+          <button id="btn-vmemo-add" class="hud-btn accent">＋ 新增備忘</button>
+        </div>
+        <div id="vmemo-custom-list" class="vmemo-custom-list"></div>
+      </div>
+
+      <!-- Tab 3: Quick Launch Actions -->
+      <div class="vscreen-pane hidden" id="vtab-actions">
+        <div class="vactions-grid">
+          <button id="vact-enter-4d" class="vact-btn">🌀 立即步入 4D 超維度世界</button>
+          <button id="vact-open-fp" class="vact-btn">📐 開啟 2D 轉 3D 空間編輯器</button>
+          <button id="vact-earth" class="vact-btn">🌍 開啟 Google Earth 台灣實景</button>
+          <button id="vact-bridge" class="vact-btn">🚪 查看 AI Studio 靈魂對接碼</button>
+          <button id="vact-tesla" class="vact-btn">⚡ 傳送至特斯拉客座工坊</button>
+          <button id="vact-quantum" class="vact-btn">⚛️ 傳送至 Quantum AI 量子核心</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- AI Studio Bridge Modal -->
   <div id="bridge-modal" class="modal-overlay hidden">
     <div class="modal-card glass-panel">

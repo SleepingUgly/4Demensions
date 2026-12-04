@@ -458,21 +458,221 @@ function makeBrushedSteelTexture() {
   return tex;
 }
 
-// Soft woven velvet fabric texture for the plush cobalt-blue lounge sofa
-function makeVelvetFabricTexture(baseHex = '#19499e') {
+// Soft high-detail woven velvet/bouclé fabric texture + bump map for plush sofa
+function makeVelvetFabricTextures(baseHex = '#1a4999') {
+  const s = 512;
   const c = document.createElement('canvas');
-  c.width = c.height = 512;
+  c.width = c.height = s;
   const ctx = c.getContext('2d');
+
+  const b = document.createElement('canvas');
+  b.width = b.height = s;
+  const bctx = b.getContext('2d');
+
   ctx.fillStyle = baseHex;
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 6000; i++) {
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(5,15,45,0.07)';
-    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  ctx.fillRect(0, 0, s, s);
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, s, s);
+
+  // Subtle diagonal woven textile threads (real upholstery look!)
+  for (let y = 0; y < s; y += 4) {
+    ctx.fillStyle = y % 8 === 0 ? 'rgba(255,255,255,0.065)' : 'rgba(5,16,45,0.11)';
+    ctx.fillRect(0, y, s, 2);
+    bctx.fillStyle = y % 8 === 0 ? '#a8a8a8' : '#585858';
+    bctx.fillRect(0, y, s, 2);
   }
+  for (let x = 0; x < s; x += 4) {
+    ctx.fillStyle = x % 8 === 0 ? 'rgba(255,255,255,0.05)' : 'rgba(4,12,38,0.09)';
+    ctx.fillRect(x, 0, 2, s);
+    bctx.fillStyle = x % 8 === 0 ? '#9c9c9c' : '#646464';
+    bctx.fillRect(x, 0, 2, s);
+  }
+  // Soft organic velvet sheen patches
+  for (let i = 0; i < 65; i++) {
+    const px = Math.random() * s, py = Math.random() * s, r = 20 + Math.random() * 60;
+    const g = ctx.createRadialGradient(px, py, 2, px, py, r);
+    g.addColorStop(0, i % 2 === 0 ? 'rgba(130,175,255,0.08)' : 'rgba(6,18,52,0.1)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, Math.PI * 2); ctx.fill();
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(6, 6);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 16;
+
+  const bumpMap = new THREE.CanvasTexture(b);
+  bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(6, 6);
+  return { map, bumpMap };
+}
+
+// Woven linen texture for plush throw pillows
+export function createLinenPillowTexture(hex = '#f2ebe0') {
+  const s = 256;
+  const c = document.createElement('canvas');
+  c.width = c.height = s;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = hex;
+  ctx.fillRect(0, 0, s, s);
+  for (let i = 0; i < s; i += 4) {
+    ctx.fillStyle = 'rgba(0,0,0,0.045)';
+    ctx.fillRect(0, i, s, 1.5);
+    ctx.fillRect(i, 0, 1.5, s);
+  }
+  // Subtle stitched seam border
+  ctx.strokeStyle = 'rgba(0,0,0,0.12)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(8, 8, s - 16, s - 16);
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 4);
+  tex.repeat.set(2, 2);
   tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// Realistic Fluted Travertine Marble + Gold Inlay Texture for 1F Reception Desk Front
+export function createReceptionMarbleTexture() {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  // Warm honed Carrara / travertine marble base
+  const g = ctx.createLinearGradient(0, 0, 1024, 512);
+  g.addColorStop(0, '#efe9df');
+  g.addColorStop(0.5, '#e6dfd3');
+  g.addColorStop(1, '#f2ede4');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 1024, 512);
+
+  // Organic delicate marble veining
+  ctx.strokeStyle = 'rgba(155, 145, 130, 0.25)';
+  for (let i = 0; i < 18; i++) {
+    ctx.lineWidth = 1.5 + Math.random() * 3;
+    ctx.beginPath();
+    let x = Math.random() * 1024;
+    let y = Math.random() * 512;
+    ctx.moveTo(x, y);
+    for (let s = 0; s < 6; s++) {
+      x += 60 + Math.random() * 110;
+      y += (Math.random() - 0.5) * 85;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Architectural vertical fluted grooves along the lower front panel
+  for (let x = 0; x < 1024; x += 16) {
+    ctx.fillStyle = 'rgba(110, 100, 88, 0.14)';
+    ctx.fillRect(x, 0, 3, 512);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    ctx.fillRect(x + 3, 0, 2, 512);
+  }
+
+  // Subtle champagne-gold center badge
+  ctx.fillStyle = 'rgba(20, 26, 38, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(352, 185, 320, 110, 14);
+  ctx.fill();
+  ctx.strokeStyle = '#d4be92';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#f5efe6';
+  ctx.font = '700 32px "Segoe UI", Arial, sans-serif';
+  ctx.fillText('GOOGLE X · CONCIERGE', 512, 232);
+  ctx.fillStyle = '#6ef0c8';
+  ctx.font = '500 22px "Microsoft JhengHei", sans-serif';
+  ctx.fillText('雙予宙登月研究總部接待台', 512, 268);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 16;
+  return tex;
+}
+
+// High-Resolution Live Monitor Screen Texture (Left: Telemetry, Right: Mission Hub)
+export function createMonitorDashboardTexture(variant = 'left') {
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 576;
+  const ctx = c.getContext('2d');
+
+  // Deep crisp OLED dashboard background
+  const bg = ctx.createLinearGradient(0, 0, 1024, 576);
+  bg.addColorStop(0, '#0a1220');
+  bg.addColorStop(1, '#101d32');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 1024, 576);
+
+  // Top status bar
+  ctx.fillStyle = '#14243d';
+  ctx.fillRect(0, 0, 1024, 62);
+  ctx.fillStyle = '#6ef0c8';
+  ctx.font = '700 24px "Segoe UI", "Microsoft JhengHei", sans-serif';
+  ctx.fillText(
+    variant === 'left'
+      ? '🚀 GOOGLE X · 雙予宙登月總部 即時指揮中心'
+      : '🧠 雙予宙實驗室 · 今日重點任務與靈魂橋接',
+    28,
+    40
+  );
+  ctx.fillStyle = '#ebd7ad';
+  ctx.font = '600 20px Consolas, monospace';
+  ctx.fillText('LIVE · CLICK TO EXPAND', 755, 39);
+
+  if (variant === 'left') {
+    const cards = [
+      { title: '⚛️ Quantum AI', val: '15.0 mK', sub: '1,024 Qubits 穩定運行', col: '#6ec8ff' },
+      { title: '🌀 4D 超維度世界', val: 'W-AXIS OK', sub: 'Tesseract 躍遷門開啟', col: '#c8a2ff' },
+      { title: '🔴 火星生態穹頂', val: 'O₂ 21.0%', sub: '水耕閉環驗證 94%', col: '#ff966b' },
+      { title: '⚡ 特斯拉客座工坊', val: '142.8 kHz', sub: '無線輸電效率 96.4%', col: '#6ef0c8' },
+    ];
+    cards.forEach((cd, i) => {
+      const cx = 32 + (i % 2) * 492;
+      const cy = 92 + Math.floor(i / 2) * 208;
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.beginPath(); ctx.roundRect(cx, cy, 468, 184, 16); ctx.fill();
+      ctx.strokeStyle = cd.col;
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = cd.col;
+      ctx.font = '700 26px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(cd.title, cx + 24, cy + 44);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '800 44px Consolas, monospace';
+      ctx.fillText(cd.val, cx + 24, cy + 106);
+      ctx.fillStyle = '#b9c8dc';
+      ctx.font = '500 22px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(cd.sub, cx + 24, cy + 152);
+    });
+  } else {
+    const items = [
+      '✅ [已完成] 32m 挑高寫實 Google 總部 ＋ 矽谷實景全景窗',
+      '✅ [已完成] 4D 超維度世界（W 軸超球體切片 ＋ 時空殘影）',
+      '✅ [已完成] 2D 轉 3D 空間編輯器（自動碰撞 ＋ JSON 匯出）',
+      '✅ [已完成] 真實 Google Earth 衛星雲圖全息地球儀',
+      '🔥 [進行中] 與 Google AI Studio 室外園區「靈魂護照」串接',
+      '👆 點擊此螢幕開啟【巨型全息互動主控大螢幕】',
+    ];
+    items.forEach((line, idx) => {
+      const y = 112 + idx * 72;
+      ctx.fillStyle = idx === 5 ? 'rgba(110, 240, 200, 0.16)' : 'rgba(255, 255, 255, 0.04)';
+      ctx.beginPath(); ctx.roundRect(32, y - 34, 960, 56, 12); ctx.fill();
+      ctx.fillStyle = idx === 5 ? '#6ef0c8' : idx === 4 ? '#ffd06b' : '#f2f5fa';
+      ctx.font = idx === 5 ? '700 24px "Microsoft JhengHei", sans-serif' : '500 24px "Microsoft JhengHei", sans-serif';
+      ctx.fillText(line, 52, y);
+    });
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 16;
   return tex;
 }
 
@@ -701,7 +901,7 @@ export function createArchitecturalMaterials() {
   const microcementTex = makeSeamlessIvoryMicrocement();
   const oakGrainTex = makeNaturalOakGrain();
   const brushedSteelTex = makeBrushedSteelTexture();
-  const velvetTex = makeVelvetFabricTexture('#19499e');
+  const velvet = makeVelvetFabricTextures('#1a4999');
 
   // Seamless, ultra-clean warm ivory microcement floor with subtle natural stone trowel texture (NO grids!)
   const seamlessIvoryFloor = new THREE.MeshStandardMaterial({
@@ -795,9 +995,11 @@ export function createArchitecturalMaterials() {
       envMapIntensity: 1.0,
     }),
     cobaltSofa: new THREE.MeshStandardMaterial({
-      map: velvetTex,
-      roughness: 0.92,
-      metalness: 0.01,
+      map: velvet.map,
+      bumpMap: velvet.bumpMap,
+      bumpScale: 0.03,
+      roughness: 0.9,
+      metalness: 0.02,
     }),
     // Crystal-clear architectural glass (zero milky haze!)
     curtainGlass: new THREE.MeshPhysicalMaterial({
